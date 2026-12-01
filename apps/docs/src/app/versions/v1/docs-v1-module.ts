@@ -59,6 +59,7 @@ import { WuBottomBarModule } from 'wiraui-v1/bottombar';
 import { WuStatModule } from 'wiraui-v1/stat';
 import { WuDescriptionsModule } from 'wiraui-v1/descriptions';
 import { WuSignaturePadModule } from 'wiraui-v1/signaturepad';
+import { provideWuPdfViewer, WuPdfViewerModule } from 'wiraui-v1/pdfviewer';
 import { WuChatModule } from 'wiraui-v1/chat';
 import { WuSchedulerModule } from 'wiraui-v1/scheduler';
 import { WuThaiModule } from 'wiraui-v1/thai';
@@ -107,6 +108,7 @@ import { DOCS_DIALOGS, DOCS_EXCEL, DOCS_FLOW, DOCS_OVERLAYS, DOCS_TERMINAL, DOCS
 import { DocsSharedModule } from '../../shared/docs-shared-module';
 import { DocsPagesModule } from '../../shared/pages/docs-pages-module';
 import { versionRoutes } from '../shared/version-routes';
+import { DOCS_PDF_LIBRARIES } from '../shared/demos-pdfviewer';
 import {
   ButtonPageV1,
   CardPageV1,
@@ -206,6 +208,7 @@ import {
   StatPageV1,
   DescriptionsPageV1,
   SignaturePadPageV1,
+  PdfViewerPageV1,
   ChatPageV1,
   SchedulerPageV1,
   ThaiPageV1,
@@ -317,6 +320,7 @@ import { THEME_V1 } from './theme-v1';
     StatPageV1,
     DescriptionsPageV1,
     SignaturePadPageV1,
+    PdfViewerPageV1,
     ChatPageV1,
     SchedulerPageV1,
     ThaiPageV1,
@@ -422,6 +426,7 @@ import { THEME_V1 } from './theme-v1';
     WuStatModule,
     WuDescriptionsModule,
     WuSignaturePadModule,
+    WuPdfViewerModule,
     WuChatModule,
     WuSchedulerModule,
     WuThaiModule,
@@ -529,6 +534,7 @@ import { THEME_V1 } from './theme-v1';
         stat: StatPageV1,
         descriptions: DescriptionsPageV1,
         signaturepad: SignaturePadPageV1,
+        pdfviewer: PdfViewerPageV1,
         chat: ChatPageV1,
         scheduler: SchedulerPageV1,
         thai: ThaiPageV1,
@@ -540,6 +546,8 @@ import { THEME_V1 } from './theme-v1';
     { provide: ɵWU_SKIP_VERSION_CHECK, useValue: true },
     provideWiraUI({ locale: 'th', calendar: 'buddhist' }),
     THEME_V1,
+    // The PdfViewer page: this version's viewers get pdf.js and the two libraries that write a file (loaded on demand).
+    provideWuPdfViewer(DOCS_PDF_LIBRARIES),
     // Overlay services live in this module's injector, not the app root: the alert dialog they create then sees the
     // version check skip above, and pages of one major never reach another major's services.
     WuAlertService,

@@ -70,6 +70,11 @@
                 "glob": "**/*.svg",
                 "input": "node_modules/@wirabyte/icons/svg",
                 "output": "wiraicon/svg"
+              },
+              {
+                "glob": "pdf.worker.min.mjs",
+                "input": "node_modules/pdfjs-dist/build",
+                "output": "assets/pdfjs"
               }
             ],
             "styles": [

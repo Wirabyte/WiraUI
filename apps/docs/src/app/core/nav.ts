@@ -255,6 +255,7 @@ export const NAV: NavGroup[] = [
           { id: 'galleria', title: 'Galleria', path: 'components/galleria', keywords: 'galleria gallery carousel slideshow photos อัลบั้ม ภาพกิจกรรม สไลด์' },
           { id: 'imagecompare', title: 'ImageCompare', path: 'components/imagecompare', keywords: 'image compare before after slider เทียบภาพ ก่อนหลัง เปรียบเทียบรูป' },
           { id: 'imagecropper', title: 'Image Cropper', path: 'components/imagecropper', keywords: 'image cropper crop image-cropper avatar profile photo resize upload ตัดรูป ครอปรูป รูปโปรไฟล์ ย่อรูป อัปโหลดรูป' },
+          { id: 'pdfviewer', title: 'PdfViewer', path: 'components/pdfviewer', keywords: 'pdf viewer pdfviewer pdf.js pdfjs document reader editor annotate annotation stamp signature sign highlight form fill pages merge print download w-pdfmaker pdf-lib ดูไฟล์ pdf เอกสาร แก้ไข pdf ตราประทับ ลายเซ็น เซ็นเอกสาร ไฮไลต์ กรอกฟอร์ม จัดหน้า รวมไฟล์ บันทึกข้อความ' },
         ],
       },
       {

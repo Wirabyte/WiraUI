@@ -10,7 +10,9 @@
     height: var(--wu-terminal-height);
     max-width: 100%;
     overflow: auto;
-    overscroll-behavior: contain;
+    /* Sideways only: contained up and down, the wheel never reached the page while the pointer was over this box,
+       because the browser counts it as a scroll container even when nothing in it scrolls (WUI-025, WUI-028). */
+    overscroll-behavior-x: contain;
     padding: var(--wu-terminal-padding);
     border: var(--wu-terminal-border-width) solid var(--wu-terminal-border-color);
     border-radius: var(--wu-terminal-radius);

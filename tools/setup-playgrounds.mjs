@@ -2,7 +2,7 @@
 // and builds it. Usage: node tools/setup-playgrounds.mjs [v1 v2 v3]
 // Needs packages/angular-<v>/wirabyte-ui-*.tgz (pnpm build:ng, then `pnpm --filter … pack`).
 import { execSync } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +10,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fixtures = join(root, 'e2e', 'fixtures');
 const versions = process.argv.slice(2).length ? process.argv.slice(2) : ['v1', 'v2', 'v3'];
 const env = { ...process.env, NG_CLI_ANALYTICS: 'false' };
+// What an app installs beside @wirabyte/ui to use @wirabyte/ui/pdfviewer (apps/docs/package.json has the same versions).
+// Angular 15's bundler cannot read @cantoo/pdf-lib (it imports JSON with import attributes), so v1 turns pages with
+// the original pdf-lib, which has the same calls.
+const PDF_LIBRARIES = (v) => `pdfjs-dist@6.5.438 @wirabyte/w-pdfmaker@^1.2.0 ${v === 'v1' ? 'pdf-lib@^1.17.1' : '@cantoo/pdf-lib@^2.11.1'}`;
 const run = (cmd, cwd) => {
   console.log(`\n[${cwd.split(/[\\/]/).pop()}] ${cmd}`);
   execSync(cmd, { cwd, stdio: 'inherit', env });
@@ -36,7 +40,15 @@ for (const v of versions) {
   for (const ext of ['scss', 'css']) rmSync(join(app, 'src', 'theme', `wiraui.theme.${ext}`), { force: true });
   // --no-save keeps package.json / package-lock.json free of the local tarball, so `npm ci` keeps working.
   // chart.js is @wirabyte/ui/chartjs's optional peer; it goes in the same install (a second --no-save install would prune it).
-  run(`${process.env.WU_NPM || 'npm'} install --no-save --no-audit --no-fund ${tarball} chart.js@^4.5.1`, app);
+  // So do the three libraries @wirabyte/ui/pdfviewer works with: pdf.js shows a file, w-pdfmaker and pdf-lib write one.
+  run(`${process.env.WU_NPM || 'npm'} install --no-save --no-audit --no-fund ${tarball} chart.js@^4.5.1 ${PDF_LIBRARIES(v)}`, app);
+  // pdf.js's worker and the sample files are served as assets (Angular 17+: public/, Angular 15: src/assets).
+  const assets = existsSync(join(app, 'public')) ? join(app, 'public', 'assets') : join(app, 'src', 'assets');
+  rmSync(join(assets, 'pdfjs'), { recursive: true, force: true });
+  rmSync(join(assets, 'pdf'), { recursive: true, force: true });
+  mkdirSync(join(assets, 'pdfjs'), { recursive: true });
+  copyFileSync(join(app, 'node_modules', 'pdfjs-dist', 'build', 'pdf.worker.min.mjs'), join(assets, 'pdfjs', 'pdf.worker.min.mjs'));
+  cpSync(join(fixtures, 'pdf'), join(assets, 'pdf'), { recursive: true });
   // v3's default is Wira; the shared test page checks the styled look and its --p-* names, so v3 installs Mali.
   run(`npx ng add @wirabyte/ui --skip-confirmation --defaults --dark-mode=class --font=none${v === 'v3' ? ' --theme=mali' : ''}`, app);
 
@@ -45,6 +57,10 @@ for (const v of versions) {
     copyFileSync(join(fixtures, 'app.standalone.ts'), join(src, 'app.ts'));
   } else {
     copyFileSync(join(fixtures, 'app.component.module.ts'), join(src, 'app.component.ts'));
+    // The PDF libraries' loaders, in plain JavaScript beside the component (see the note in the file).
+    const loaders = readFileSync(join(fixtures, 'pdf-libraries.js'), 'utf8');
+    writeFileSync(join(src, 'pdf-libraries.js'), v === 'v1' ? loaders.replace("import('@cantoo/pdf-lib')", "import('pdf-lib')") : loaders);
+    copyFileSync(join(fixtures, 'pdf-libraries.d.ts'), join(src, 'pdf-libraries.d.ts'));
     // What the shared test page needs in an NgModule app.
     const needs = [
       ['FormsModule', '@angular/forms'],
@@ -142,6 +158,7 @@ for (const v of versions) {
       ['WuChatModule', '@wirabyte/ui/chat'],
       ['WuSchedulerModule', '@wirabyte/ui/scheduler'],
       ['WuThaiModule', '@wirabyte/ui/thai'],
+      ['WuPdfViewerModule', '@wirabyte/ui/pdfviewer'],
     ];
     const modFile = join(src, 'app.module.ts');
     let mod = readFileSync(modFile, 'utf8');

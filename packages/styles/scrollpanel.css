@@ -18,7 +18,9 @@
     min-height: 0;
     max-height: inherit;
     overflow: auto;
-    overscroll-behavior: contain;
+    /* Sideways only: contained up and down, the wheel never reached the page while the pointer was over this box,
+       because the browser counts it as a scroll container even when nothing in it scrolls (WUI-025, WUI-028). */
+    overscroll-behavior-x: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--wu-scrollpanel-bar-color) transparent;
     outline: none;

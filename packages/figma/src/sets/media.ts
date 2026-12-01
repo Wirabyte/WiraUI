@@ -1461,3 +1461,83 @@ kitSection({
     ctx.sets['Flow'] = mediaFlow(r, nodes, labels, controls, minimap);
   },
 });
+
+// ── PdfViewer ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** wu-pdf-viewer: the toolbar over a page, and the same with the editing tools and a stamp that is selected. */
+function mediaPdfViewer(parent: Box): ComponentSetNode {
+  const size = len('pdf-button-size', 36);
+  const white = mediaRaw(1, 1, 1, 1);
+  const tool = (glyph: string, name: string, on = false) =>
+    mediaIconBtn(name, glyph, size, 18, on ? 'primary-color' : 'text', { radius: 'radius-md', fill: on ? mediaTint('primary-color', 0.14) : undefined });
+  const comps: ComponentNode[] = [];
+  for (const mode of ['View', 'Edit']) {
+    const edit = mode === 'Edit';
+    const c = box({ name: `Mode=${mode}`, dir: 'V', fill: 'pdf-bg', stroke: 'border', strokeW: 1, radius: 'pdf-radius', width: 560 }, true) as ComponentNode;
+    c.clipsContent = true;
+    const bar = (name: string, items: [string, string, boolean?][]): Box => {
+      const b = add(c, box({ name, gap: 2, px: 8, py: 6, fill: 'pdf-toolbar-bg', justify: 'MIN' }), true);
+      mediaSides(b, 'border', 1, false, false, true, false);
+      for (const [glyph, label, on] of items) b.appendChild(tool(glyph, label, !!on));
+      return b;
+    };
+    const top = bar('Toolbar', [
+      ['sidebar', 'Sidebar'],
+      ['angle-up', 'Previous page'],
+      ['angle-down', 'Next page'],
+      ['search-minus', 'Zoom out'],
+      ['search-plus', 'Zoom in'],
+      ['replay', 'Rotate'],
+      ['search', 'Find'],
+      ['download', 'Download'],
+      ['print', 'Print'],
+      ['expand', 'Full screen'],
+    ]);
+    if (edit) {
+      const save = box({ name: 'Save', gap: 6, px: 12, fill: 'primary-color', radius: 'radius-md', justify: 'CENTER', height: size });
+      save.appendChild(mediaGlyph('save', 18, 'primary-contrast'));
+      save.appendChild(txt('บันทึก', { color: 'primary-contrast', name: 'Save label' }));
+      top.appendChild(save);
+      bar('Editing tools', [
+        ['cursor', 'Select', true],
+        ['font', 'Text'],
+        ['pencil', 'Draw'],
+        ['highlighter', 'Highlight'],
+        ['image', 'Image'],
+        ['signature', 'Signature'],
+        ['stamp', 'Stamp'],
+        ['undo', 'Undo'],
+        ['redo', 'Redo'],
+        ['trash', 'Delete'],
+      ]);
+    }
+    // A page on the viewer's ground, its text as bars.
+    const area = mediaCanvas('Pages', 560, 300);
+    area.clipsContent = true;
+    c.appendChild(area);
+    const px = 150;
+    const pw = 260;
+    mediaBlock(area, 'Page', px, 16, pw, 300, white);
+    mediaBlock(area, 'Title', px + 70, 44, 120, 10, mediaTint('text', 0.55), 3);
+    [200, 212, 180, 212, 150, 196].forEach((w, i) => mediaBlock(area, 'Text line', px + 24, 78 + i * 18, w, 6, mediaTint('text', 0.22), 3));
+    if (edit) {
+      // A rubber stamp, selected: a dashed frame is drawn as a solid one here, with its two side handles.
+      const stamp = box({ name: 'Stamp', dir: 'V', stroke: 'primary-color', strokeW: 1.5, radius: 4, justify: 'CENTER' });
+      mediaFix(stamp, 112, 44);
+      stamp.appendChild(txt('รับที่ 1234', { color: 'primary-color', name: 'Stamp text' }));
+      mediaAt(area, stamp, px + 124, 206);
+      mediaBlock(area, 'Handle', px + 124 - 4, 206 + 18, 8, 8, 'primary-color', 2);
+      mediaBlock(area, 'Handle', px + 124 + 112 - 4, 206 + 18, 8, 8, 'primary-color', 2);
+    }
+    comps.push(c);
+  }
+  return variants('PdfViewer', comps, 2, parent);
+}
+
+kitSection({
+  order: 910,
+  title: 'PdfViewer',
+  note: 'Mode (View: the toolbar over a page; Edit: the editing tools, Save and a selected stamp with its handles). The pages themselves are pictures of the file.',
+  covers: ['pdfviewer'],
+  build: (s, ctx) => void (ctx.sets['PdfViewer'] = mediaPdfViewer(s)),
+});

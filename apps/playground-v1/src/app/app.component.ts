@@ -5,6 +5,9 @@ import type { MenuItem, Message, TreeNode } from '@wirabyte/ui/api';
 import { definePreset, palette, Siam, WuConfig, WuThemeService } from '@wirabyte/ui/config';
 import { base64ToFile, EN_LOCALE } from '@wirabyte/ui/core';
 import type { CropperPosition, WuImageCroppedEvent } from '@wirabyte/ui/imagecropper';
+import { provideWuPdfViewer } from '@wirabyte/ui/pdfviewer';
+import { pdfjs, pdfLib, pdfmake } from './pdf-libraries';
+import type { WuPdfAnnotation, WuPdfSaveEvent, WuPdfStamp, WuPdfViewer } from '@wirabyte/ui/pdfviewer';
 import { WuI18n } from '@wirabyte/ui/i18n';
 import { WuAlert, WuAlertService } from '@wirabyte/ui/alert';
 import { WuConfirmationService } from '@wirabyte/ui/confirmdialog';
@@ -16,6 +19,11 @@ import type { FlowEdge, FlowEdgeChange, FlowNode, FlowNodeChange, FlowViewport, 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
+  // The libraries the PDF viewer works with, handed over as functions so they load only when a viewer shows
+  // (./pdf-libraries.js: plain JavaScript, so this app's older TypeScript does not have to read their typings).
+  providers: [
+    provideWuPdfViewer({ pdfjs, workerSrc: 'assets/pdfjs/pdf.worker.min.mjs', pdfmake, pdfLib }),
+  ],
   standalone: false,
 })
 export class AppComponent {
@@ -789,5 +797,55 @@ export class AppComponent {
     i18n.add('th', { menu: { home: 'หน้าแรก' } });
     i18n.add('en', { 'บันทึก': 'Save', 'สวัสดี {name}': 'Hello {name}', menu: { home: 'Home' } });
     return i18n;
+  }
+
+  // ---------- PDF viewer ----------
+  pdfShown = false;
+  pdfPage = 1;
+  pdfPages = 0;
+  pdfDirty = false;
+  pdfError = '';
+  pdfAnnotations: WuPdfAnnotation[] = [];
+  pdfSavedBytes = 0;
+  pdfSavedSrc: Uint8Array | null = null;
+  pdfSavedPages = 0;
+  pdfLockedPages = 0;
+  pdfForm = '';
+  pdfFormSaved = 0;
+  readonly pdfStamps: WuPdfStamp[] = [
+    // An SVG, to check that pictures the PDF writer cannot take are drawn to PNG first.
+    {
+      id: 'check',
+      label: 'เครื่องหมายถูก',
+      image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'),
+      width: 32,
+    },
+    { id: 'name', label: 'นางสาวสมมติ ตัวอย่าง', text: 'นางสาวสมมติ ตัวอย่าง' },
+    {
+      id: 'received',
+      label: 'ตรารับเอกสาร',
+      text: 'โรงเรียนสมมติวิทยา\nรับที่ 1234\nวันที่ 1 ธ.ค. 2569 เวลา 09.30 น.',
+      width: 180,
+      color: '#1e40af',
+      bold: true,
+      align: 'center',
+      borderColor: '#1e40af',
+      borderWidth: 1.5,
+      radius: 4,
+    },
+  ];
+  pdfSaved(e: WuPdfSaveEvent): void {
+    this.pdfSavedBytes = e.bytes.length;
+    this.pdfSavedSrc = e.bytes;
+  }
+  pdfFormText(values: Record<string, unknown>): string {
+    return Object.keys(values)
+      .sort()
+      .map((k) => `${k}=${values[k]}`)
+      .join(' ');
+  }
+  async pdfAddPages(viewer: WuPdfViewer): Promise<void> {
+    const file = await fetch('assets/pdf/attachment.pdf');
+    await viewer.addPages(await file.arrayBuffer());
   }
 }

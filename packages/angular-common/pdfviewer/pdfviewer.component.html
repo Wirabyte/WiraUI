@@ -1,0 +1,819 @@
+<div
+  #root
+  [class]="rootClass"
+  [style]="rootStyle"
+  role="region"
+  tabindex="-1"
+  [attr.aria-label]="ariaLabel || t.document"
+  [attr.aria-busy]="status === 'loading' || saving ? 'true' : null"
+  (keydown)="onKey($event)"
+>
+  <!-- ---------- toolbar ---------- -->
+  <!-- In a narrow viewer the bar is one row: the page, zoom, undo / redo, Save and a "more" button that holds the rest. -->
+  <div *ngIf="f.toolbar" class="wu-pdf-toolbar" role="toolbar" (wheel)="barWheel($event)" [attr.aria-label]="t.document">
+    <div *ngIf="!narrow && f.sidebar && (f.thumbnails || f.outline)" class="wu-pdf-group">
+      <button
+        type="button"
+        class="wu-pdf-btn"
+        data-action="sidebar"
+        [class.wu-pdf-btn-on]="sidebarOpen"
+        [attr.aria-pressed]="sidebarOpen"
+        [attr.aria-label]="t.sidebar"
+        [attr.title]="t.sidebar"
+        [disabled]="status !== 'ready'"
+        (click)="toggleSidebar()"
+      >
+        <span wuPdfIcon="sidebar"></span>
+      </button>
+    </div>
+
+    <div *ngIf="f.navigation" class="wu-pdf-group">
+      <button *ngIf="!narrow" type="button" class="wu-pdf-btn" data-action="previous" [attr.aria-label]="t.previous" [attr.title]="t.previous" [disabled]="status !== 'ready' || page <= 1" (click)="previousPage()">
+        <span wuPdfIcon="previous"></span>
+      </button>
+      <input
+        class="wu-pdf-input wu-pdf-page-input"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [attr.aria-label]="t.page"
+        [value]="status === 'ready' ? page : ''"
+        [disabled]="status !== 'ready'"
+        (change)="pageInput($event)"
+        (keydown.enter)="pageInput($event)"
+      />
+      <span class="wu-pdf-page-total">{{ status !== 'ready' ? '' : narrow ? '/ ' + pageCount : pageOfText }}</span>
+      <button *ngIf="!narrow" type="button" class="wu-pdf-btn" data-action="next" [attr.aria-label]="t.next" [attr.title]="t.next" [disabled]="status !== 'ready' || page >= pageCount" (click)="nextPage()">
+        <span wuPdfIcon="next"></span>
+      </button>
+    </div>
+
+    <div *ngIf="f.zoom" class="wu-pdf-group">
+      <button type="button" class="wu-pdf-btn" data-action="zoom-out" [attr.aria-label]="t.zoomOut" [attr.title]="t.zoomOut" [disabled]="status !== 'ready' || zoomValue <= 0.25" (click)="zoomOut()">
+        <span wuPdfIcon="zoomOut"></span>
+      </button>
+      <select *ngIf="!narrow" class="wu-pdf-input wu-pdf-zoom" [attr.aria-label]="t.zoom" [disabled]="status !== 'ready'" (change)="zoomPick($event)">
+        <option value="auto" [selected]="zoomSelect === 'auto'">{{ t.zoomAuto }}</option>
+        <option value="page-width" [selected]="zoomSelect === 'page-width'">{{ t.zoomWidth }}</option>
+        <option value="page-fit" [selected]="zoomSelect === 'page-fit'">{{ t.zoomFit }}</option>
+        <option *ngIf="zoomSelect === 'custom'" value="custom" selected>{{ zoomText }}</option>
+        <option *ngFor="let z of zoomStops" [value]="z" [selected]="zoomSelect === '' + z">{{ z * 100 }}%</option>
+      </select>
+      <button type="button" class="wu-pdf-btn" data-action="zoom-in" [attr.aria-label]="t.zoomIn" [attr.title]="t.zoomIn" [disabled]="status !== 'ready' || zoomValue >= 4" (click)="zoomIn()">
+        <span wuPdfIcon="zoomIn"></span>
+      </button>
+    </div>
+
+    <div *ngIf="!narrow && (f.rotate || f.find)" class="wu-pdf-group">
+      <button *ngIf="f.rotate" type="button" class="wu-pdf-btn" data-action="rotate" [attr.aria-label]="t.rotate" [attr.title]="t.rotate" [disabled]="status !== 'ready'" (click)="rotate(1)">
+        <span wuPdfIcon="rotate"></span>
+      </button>
+      <button
+        *ngIf="f.find"
+        type="button"
+        class="wu-pdf-btn"
+        data-action="find"
+        [class.wu-pdf-btn-on]="findOpen"
+        [attr.aria-pressed]="findOpen"
+        [attr.aria-label]="t.find"
+        [attr.title]="t.find"
+        [disabled]="status !== 'ready'"
+        (click)="toggleFind()"
+      >
+        <span wuPdfIcon="find"></span>
+      </button>
+    </div>
+
+    <div class="wu-pdf-group wu-pdf-group-end">
+      <ng-container *ngIf="!narrow">
+        <label *ngIf="f.open" class="wu-pdf-btn" data-action="open" [attr.title]="t.open">
+          <input type="file" class="wu-pdf-file" accept="application/pdf,.pdf" [attr.aria-label]="t.open" (change)="openFile($event)" />
+          <span wuPdfIcon="open"></span>
+        </label>
+        <button *ngIf="f.download" type="button" class="wu-pdf-btn" data-action="download" [attr.aria-label]="t.download" [attr.title]="t.download" [disabled]="status !== 'ready'" (click)="download()">
+          <span wuPdfIcon="download"></span>
+        </button>
+        <button *ngIf="f.print" type="button" class="wu-pdf-btn" data-action="print" [attr.aria-label]="t.print" [attr.title]="t.print" [disabled]="status !== 'ready'" (click)="print()">
+          <span wuPdfIcon="print"></span>
+        </button>
+        <button
+          *ngIf="f.fullscreen"
+          type="button"
+          class="wu-pdf-btn"
+          data-action="fullscreen"
+          [attr.aria-label]="isFullscreen ? t.exitFullscreen : t.fullscreen"
+          [attr.title]="isFullscreen ? t.exitFullscreen : t.fullscreen"
+          (click)="toggleFullscreen()"
+        >
+          <span [wuPdfIcon]="isFullscreen ? 'exitFullscreen' : 'fullscreen'"></span>
+        </button>
+      </ng-container>
+      <!-- A narrow viewer has undo and redo up here, so the tools below fit in one row. -->
+      <ng-container *ngIf="narrow && canEdit && f.undo">
+        <button type="button" class="wu-pdf-btn" data-action="undo" [attr.aria-label]="t.undo" [attr.title]="t.undo" [disabled]="!canUndo" (click)="undo()">
+          <span wuPdfIcon="undo"></span>
+        </button>
+        <button type="button" class="wu-pdf-btn" data-action="redo" [attr.aria-label]="t.redo" [attr.title]="t.redo" [disabled]="!canRedo" (click)="redo()">
+          <span wuPdfIcon="redo"></span>
+        </button>
+      </ng-container>
+      <button
+        *ngIf="showSave"
+        type="button"
+        class="wu-pdf-btn wu-pdf-btn-primary"
+        data-action="save"
+        [class.wu-pdf-btn-text]="!narrow"
+        [attr.aria-label]="saving ? t.saving : t.save"
+        [attr.title]="narrow ? t.save : null"
+        [disabled]="saving || !dirty"
+        (click)="save()"
+      >
+        <span wuPdfIcon="save"></span>
+        <span *ngIf="!narrow">{{ saving ? t.saving : t.save }}</span>
+      </button>
+      <button
+        *ngIf="narrow && hasMore"
+        type="button"
+        class="wu-pdf-btn"
+        data-action="more"
+        aria-haspopup="menu"
+        [class.wu-pdf-btn-on]="menu === 'more'"
+        [attr.aria-expanded]="menu === 'more'"
+        [attr.aria-label]="t.more"
+        [attr.title]="t.more"
+        (click)="toggleMenu('more')"
+      >
+        <span wuPdfIcon="more"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ---------- editing tools ---------- -->
+  <!-- One row too; in a narrow viewer it scrolls sideways, and the colours and sizes get a row of their own below. -->
+  <div *ngIf="f.toolbar && canEdit" class="wu-pdf-toolbar wu-pdf-editbar" role="toolbar" (wheel)="barWheel($event)" [attr.aria-label]="t.tools">
+    <div class="wu-pdf-group">
+      <button type="button" class="wu-pdf-btn" data-tool="select" [class.wu-pdf-btn-on]="tool === 'select'" [attr.aria-pressed]="tool === 'select'" [attr.aria-label]="t.select" [attr.title]="t.select" (click)="setTool('select')">
+        <span wuPdfIcon="select"></span>
+      </button>
+      <button *ngIf="f.text" type="button" class="wu-pdf-btn" data-tool="text" [class.wu-pdf-btn-on]="tool === 'text'" [attr.aria-pressed]="tool === 'text'" [attr.aria-label]="t.text" [attr.title]="t.text" (click)="setTool('text')">
+        <span wuPdfIcon="text"></span>
+      </button>
+      <button *ngIf="f.draw" type="button" class="wu-pdf-btn" data-tool="draw" [class.wu-pdf-btn-on]="tool === 'draw'" [attr.aria-pressed]="tool === 'draw'" [attr.aria-label]="t.draw" [attr.title]="t.draw" (click)="setTool('draw')">
+        <span wuPdfIcon="draw"></span>
+      </button>
+      <button
+        *ngIf="f.highlight"
+        type="button"
+        class="wu-pdf-btn"
+        data-tool="highlight"
+        [class.wu-pdf-btn-on]="tool === 'highlight'"
+        [attr.aria-pressed]="tool === 'highlight'"
+        [attr.aria-label]="t.highlight"
+        [attr.title]="t.highlight"
+        (click)="setTool('highlight')"
+      >
+        <span wuPdfIcon="highlight"></span>
+      </button>
+      <div *ngIf="f.shapes" class="wu-pdf-menu-wrap">
+        <button
+          type="button"
+          class="wu-pdf-btn"
+          data-action="shapes"
+          [class.wu-pdf-btn-on]="isShapeTool"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menu === 'shapes'"
+          [attr.aria-label]="t.shapes"
+          [attr.title]="t.shapes"
+          (click)="toggleMenu('shapes')"
+        >
+          <span [wuPdfIcon]="isShapeTool ? tool : 'shapes'"></span>
+        </button>
+        <ng-container *ngIf="menu === 'shapes' && !narrow"><ng-container *ngTemplateOutlet="shapesMenu"></ng-container></ng-container>
+      </div>
+    </div>
+
+    <div *ngIf="f.image || f.signature || (f.stamps && stamps && stamps.length)" class="wu-pdf-group">
+      <label *ngIf="f.image" class="wu-pdf-btn" data-action="image" [attr.title]="t.image">
+        <input type="file" class="wu-pdf-file" accept="image/png,image/jpeg,image/webp,image/gif" [attr.aria-label]="t.image" (change)="pickImage($event)" />
+        <span wuPdfIcon="image"></span>
+      </label>
+      <div *ngIf="f.signature" class="wu-pdf-menu-wrap">
+        <button
+          type="button"
+          class="wu-pdf-btn"
+          data-action="signature"
+          aria-haspopup="dialog"
+          [class.wu-pdf-btn-on]="menu === 'signature'"
+          [attr.aria-expanded]="menu === 'signature'"
+          [attr.aria-label]="t.signature"
+          [attr.title]="t.signature"
+          (click)="toggleMenu('signature')"
+        >
+          <span wuPdfIcon="signature"></span>
+        </button>
+        <ng-container *ngIf="menu === 'signature' && !narrow"><ng-container *ngTemplateOutlet="signatureMenu"></ng-container></ng-container>
+      </div>
+      <div *ngIf="f.stamps && stamps && stamps.length" class="wu-pdf-menu-wrap">
+        <button
+          type="button"
+          class="wu-pdf-btn"
+          data-action="stamps"
+          aria-haspopup="menu"
+          [class.wu-pdf-btn-text]="!narrow"
+          [class.wu-pdf-btn-on]="menu === 'stamps'"
+          [attr.aria-expanded]="menu === 'stamps'"
+          [attr.aria-label]="t.stamp"
+          [attr.title]="narrow ? t.stamp : null"
+          (click)="toggleMenu('stamps')"
+        >
+          <span wuPdfIcon="stamp"></span>
+          <span *ngIf="!narrow">{{ t.stamp }}</span>
+        </button>
+        <ng-container *ngIf="menu === 'stamps' && !narrow"><ng-container *ngTemplateOutlet="stampsMenu"></ng-container></ng-container>
+      </div>
+    </div>
+
+    <div *ngIf="f.undo && !narrow" class="wu-pdf-group">
+      <button type="button" class="wu-pdf-btn" data-action="undo" [attr.aria-label]="t.undo" [attr.title]="t.undo" [disabled]="!canUndo" (click)="undo()">
+        <span wuPdfIcon="undo"></span>
+      </button>
+      <button type="button" class="wu-pdf-btn" data-action="redo" [attr.aria-label]="t.redo" [attr.title]="t.redo" [disabled]="!canRedo" (click)="redo()">
+        <span wuPdfIcon="redo"></span>
+      </button>
+    </div>
+
+    <div *ngIf="styleTarget && !narrow" class="wu-pdf-group wu-pdf-style">
+      <ng-container *ngTemplateOutlet="styleControls"></ng-container>
+    </div>
+  </div>
+  <div *ngIf="f.toolbar && canEdit && narrow && styleTarget" class="wu-pdf-toolbar wu-pdf-stylebar" role="toolbar" (wheel)="barWheel($event)" [attr.aria-label]="t.color">
+    <div class="wu-pdf-group wu-pdf-style">
+      <ng-container *ngTemplateOutlet="styleControls"></ng-container>
+    </div>
+  </div>
+
+  <!-- ---------- find ---------- -->
+  <div *ngIf="findOpen && f.find" class="wu-pdf-find" role="search">
+    <input
+      class="wu-pdf-input wu-pdf-find-input"
+      type="search"
+      autocomplete="off"
+      [attr.placeholder]="t.findPlaceholder"
+      [attr.aria-label]="t.findPlaceholder"
+      [value]="findQuery"
+      (input)="findInput($event)"
+      (keydown)="findKey($event)"
+    />
+    <span class="wu-pdf-find-count" role="status" aria-live="polite">{{ findCountText }}</span>
+    <button type="button" class="wu-pdf-btn" data-action="find-previous" [attr.aria-label]="t.findPrevious" [attr.title]="t.findPrevious" [disabled]="!findTotal" (click)="findPrevious()">
+      <span wuPdfIcon="previous"></span>
+    </button>
+    <button type="button" class="wu-pdf-btn" data-action="find-next" [attr.aria-label]="t.findNext" [attr.title]="t.findNext" [disabled]="!findTotal" (click)="findNext()">
+      <span wuPdfIcon="next"></span>
+    </button>
+    <label class="wu-pdf-check">
+      <input type="checkbox" [checked]="findMatchCase" (change)="toggleMatchCase($event)" />
+      <span>{{ t.matchCase }}</span>
+    </label>
+    <button type="button" class="wu-pdf-btn" [attr.aria-label]="t.close" [attr.title]="t.close" (click)="toggleFind()">
+      <span wuPdfIcon="close"></span>
+    </button>
+  </div>
+
+  <div class="wu-pdf-body">
+    <!-- ---------- menus of a narrow viewer ---------- -->
+    <div *ngIf="menu && narrow" class="wu-pdf-sheet">
+      <ng-container *ngIf="menu === 'more'"><ng-container *ngTemplateOutlet="moreMenu"></ng-container></ng-container>
+      <ng-container *ngIf="menu === 'shapes'"><ng-container *ngTemplateOutlet="shapesMenu"></ng-container></ng-container>
+      <ng-container *ngIf="menu === 'stamps'"><ng-container *ngTemplateOutlet="stampsMenu"></ng-container></ng-container>
+      <ng-container *ngIf="menu === 'signature'"><ng-container *ngTemplateOutlet="signatureMenu"></ng-container></ng-container>
+    </div>
+
+    <!-- ---------- sidebar ---------- -->
+    <div *ngIf="sidebarOpen && f.sidebar && status === 'ready' && (f.thumbnails || f.outline)" class="wu-pdf-sidebar">
+      <div *ngIf="f.thumbnails && f.outline" class="wu-pdf-tabs" role="tablist">
+        <button type="button" role="tab" class="wu-pdf-tab" [class.wu-pdf-tab-on]="sidebarTab === 'thumbnails'" [attr.aria-selected]="sidebarTab === 'thumbnails'" (click)="showTab('thumbnails')">
+          {{ t.thumbnails }}
+        </button>
+        <button type="button" role="tab" class="wu-pdf-tab" [class.wu-pdf-tab-on]="sidebarTab === 'outline'" [attr.aria-selected]="sidebarTab === 'outline'" (click)="showTab('outline')">
+          {{ t.outline }}
+        </button>
+      </div>
+
+      <div *ngIf="sidebarTab === 'thumbnails' && f.thumbnails" class="wu-pdf-thumbs" role="list" [attr.aria-label]="t.thumbnails">
+        <div
+          *ngFor="let v of views; trackBy: trackView; let i = index"
+          class="wu-pdf-thumb"
+          role="listitem"
+          [class.wu-pdf-thumb-current]="v.number === page"
+          [attr.draggable]="showOrganizer ? 'true' : null"
+          (dragstart)="thumbDragStart(i, $event)"
+          (dragover)="thumbDragOver($event)"
+          (drop)="thumbDrop(i, $event)"
+        >
+          <button type="button" class="wu-pdf-thumb-button" [attr.aria-label]="v.label" [attr.aria-current]="v.number === page ? 'page' : null" (click)="goToPage(v.number)">
+            <canvas class="wu-pdf-thumb-canvas" [attr.data-thumb]="v.key" [style.aspect-ratio]="v.size.width + ' / ' + v.size.height"></canvas>
+            <span class="wu-pdf-thumb-number">{{ v.number }}</span>
+          </button>
+          <div *ngIf="showOrganizer" class="wu-pdf-thumb-tools">
+            <button type="button" class="wu-pdf-btn wu-pdf-btn-small" data-action="page-earlier" [attr.aria-label]="t.moveEarlier + ': ' + v.label" [attr.title]="t.moveEarlier" [disabled]="i === 0" (click)="movePage(i, i - 1)">
+              <span wuPdfIcon="up"></span>
+            </button>
+            <button
+              type="button"
+              class="wu-pdf-btn wu-pdf-btn-small"
+              data-action="page-later"
+              [attr.aria-label]="t.moveLater + ': ' + v.label"
+              [attr.title]="t.moveLater"
+              [disabled]="i === views.length - 1"
+              (click)="movePage(i, i + 1)"
+            >
+              <span wuPdfIcon="down"></span>
+            </button>
+            <button *ngIf="canTurnPages" type="button" class="wu-pdf-btn wu-pdf-btn-small" data-action="page-rotate" [attr.aria-label]="t.rotate + ': ' + v.label" [attr.title]="t.rotate" (click)="rotatePage(i, 1)">
+              <span wuPdfIcon="rotate"></span>
+            </button>
+            <button
+              type="button"
+              class="wu-pdf-btn wu-pdf-btn-small wu-pdf-btn-danger"
+              data-action="page-delete"
+              [attr.aria-label]="t.deletePage + ': ' + v.label"
+              [attr.title]="t.deletePage"
+              [disabled]="views.length <= 1"
+              (click)="removePage(i)"
+            >
+              <span wuPdfIcon="delete"></span>
+            </button>
+          </div>
+        </div>
+        <label *ngIf="showOrganizer" class="wu-pdf-add" data-action="page-add">
+          <input type="file" class="wu-pdf-file" accept="application/pdf,.pdf" [attr.aria-label]="t.addFile" (change)="pickPages($event)" />
+          <span wuPdfIcon="add"></span>
+          <span>{{ t.addFile }}</span>
+        </label>
+      </div>
+
+      <div *ngIf="sidebarTab === 'outline' && f.outline" class="wu-pdf-outline">
+        <ng-container *ngIf="outline && outline.length; else noOutline">
+          <ng-container *ngTemplateOutlet="outlineTree; context: { $implicit: outline }"></ng-container>
+        </ng-container>
+        <ng-template #noOutline>
+          <p class="wu-pdf-muted">{{ outline ? t.noOutline : t.loading }}</p>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- ---------- pages ---------- -->
+    <div #scroller class="wu-pdf-scroll" role="group" (pointerdown)="menu = null" [attr.aria-label]="t.thumbnails" [attr.tabindex]="status === 'ready' ? 0 : null">
+      <div class="wu-pdf-pages">
+        <div
+          *ngFor="let v of views; trackBy: trackView"
+          class="wu-pdf-page"
+          [attr.data-key]="v.key"
+          [attr.data-page]="v.number"
+          role="group"
+          [attr.aria-label]="v.label"
+          [style.width.px]="v.size.width * scale"
+          [style.height.px]="v.size.height * scale"
+          (pointerdown)="pageDown($event, v)"
+        >
+          <div class="wu-pdf-canvas-holder"></div>
+          <div class="wu-pdf-text"></div>
+
+          <div *ngIf="v.widgets.length" class="wu-pdf-widgets">
+            <ng-container *ngFor="let w of v.widgets; trackBy: trackWidget">
+              <a
+                *ngIf="w.kind === 'link'"
+                class="wu-pdf-widget wu-pdf-link"
+                [style.left.%]="w.left"
+                [style.top.%]="w.top"
+                [style.width.%]="w.width"
+                [style.height.%]="w.height"
+                [attr.href]="w.url || '#'"
+                [attr.target]="w.url ? '_blank' : null"
+                [attr.rel]="w.url ? 'noopener noreferrer' : null"
+                [attr.aria-label]="w.label || v.label"
+                (click)="followLink(w, $event)"
+              ></a>
+              <input
+                *ngIf="w.kind === 'text'"
+                type="text"
+                class="wu-pdf-widget wu-pdf-field"
+                autocomplete="off"
+                [style.left.%]="w.left"
+                [style.top.%]="w.top"
+                [style.width.%]="w.width"
+                [style.height.%]="w.height"
+                [style.font-size.px]="fieldFont(w, v)"
+                [attr.data-field]="w.name"
+                [attr.aria-label]="w.label"
+                [attr.maxlength]="w.maxLength"
+                [readOnly]="w.readOnly"
+                [value]="w.value"
+                (input)="fieldInput(w, $event)"
+              />
+              <textarea
+                *ngIf="w.kind === 'textarea'"
+                class="wu-pdf-widget wu-pdf-field"
+                [style.left.%]="w.left"
+                [style.top.%]="w.top"
+                [style.width.%]="w.width"
+                [style.height.%]="w.height"
+                [style.font-size.px]="fieldFont(w, v)"
+                [attr.data-field]="w.name"
+                [attr.aria-label]="w.label"
+                [attr.maxlength]="w.maxLength"
+                [readOnly]="w.readOnly"
+                [value]="w.value"
+                (input)="fieldInput(w, $event)"
+              ></textarea>
+              <input
+                *ngIf="w.kind === 'checkbox'"
+                type="checkbox"
+                class="wu-pdf-widget wu-pdf-tick"
+                [style.left.%]="w.left"
+                [style.top.%]="w.top"
+                [style.width.%]="w.width"
+                [style.height.%]="w.height"
+                [attr.data-field]="w.name"
+                [attr.aria-label]="w.label"
+                [disabled]="w.readOnly"
+                [checked]="w.value"
+                (change)="fieldInput(w, $event)"
+              />
+              <input
+                *ngIf="w.kind === 'radio'"
+                type="radio"
+                class="wu-pdf-widget wu-pdf-tick"
+                [style.left.%]="w.left"
+                [style.top.%]="w.top"
+                [style.width.%]="w.width"
+                [style.height.%]="w.height"
+                [attr.name]="uid + '-' + w.name"
+                [attr.data-field]="w.name"
+                [attr.aria-label]="w.label + ' ' + w.on"
+                [disabled]="w.readOnly"
+                [checked]="w.value"
+                (change)="fieldInput(w, $event)"
+              />
+              <select
+                *ngIf="w.kind === 'select' || w.kind === 'listbox'"
+                class="wu-pdf-widget wu-pdf-field"
+                [style.left.%]="w.left"
+                [style.top.%]="w.top"
+                [style.width.%]="w.width"
+                [style.height.%]="w.height"
+                [style.font-size.px]="fieldFont(w, v)"
+                [attr.size]="w.kind === 'listbox' ? 4 : null"
+                [attr.data-field]="w.name"
+                [attr.aria-label]="w.label"
+                [disabled]="w.readOnly"
+                (change)="fieldInput(w, $event)"
+              >
+                <option *ngFor="let o of w.options" [value]="o.value" [selected]="o.value === w.value">{{ o.label }}</option>
+              </select>
+            </ng-container>
+          </div>
+
+          <div
+            class="wu-pdf-annots"
+            [style.width.px]="v.base.width * scale"
+            [style.height.px]="v.base.height * scale"
+            [style.transform]="v.layerTransform"
+            (pointerdown)="layerDown($event, v)"
+          >
+            <div
+              *ngFor="let a of v.anns; trackBy: trackAnn"
+              class="wu-pdf-annot"
+              role="img"
+              [attr.data-ann]="a.id"
+              [attr.data-type]="a.a.type"
+              [class.wu-pdf-annot-selected]="a.id === selectedId"
+              [class.wu-pdf-annot-editing]="a.id === editingId"
+              [style.left.%]="a.left"
+              [style.top.%]="a.top"
+              [style.width.%]="a.width"
+              [style.height.%]="a.height"
+              [style.transform]="a.transform"
+              [attr.tabindex]="canEdit && tool === 'select' ? 0 : null"
+              [attr.aria-label]="a.label"
+              (pointerdown)="annDown($event, v, a)"
+              (dblclick)="annDblClick(a)"
+              (focus)="annFocus(a)"
+            >
+              <img *ngIf="a.a.type === 'image'" class="wu-pdf-annot-image" [src]="$any(a.a).src" [style.opacity]="a.opacity" alt="" draggable="false" />
+
+              <div
+                *ngIf="a.a.type === 'text'"
+                class="wu-pdf-annot-text"
+                [style.font-size.px]="$any(a.a).fontSize * scale"
+                [style.color]="$any(a.a).color"
+                [style.font-weight]="$any(a.a).bold ? 700 : 400"
+                [style.font-style]="$any(a.a).italic ? 'italic' : 'normal'"
+                [style.text-align]="$any(a.a).align || 'left'"
+                [style.padding.px]="a.padding * scale"
+                [style.border]="a.border"
+                [style.border-radius.px]="($any(a.a).radius || 0) * scale"
+                [style.background]="$any(a.a).background || null"
+                [style.font-family]="textFont || null"
+                [style.opacity]="a.opacity"
+              >
+                <span *ngIf="a.id !== editingId" class="wu-pdf-annot-value">{{ $any(a.a).text }}</span>
+                <textarea
+                  *ngIf="a.id === editingId"
+                  class="wu-pdf-annot-input"
+                  rows="1"
+                  [attr.placeholder]="t.textPlaceholder"
+                  [attr.aria-label]="t.text"
+                  (input)="textInput($event, a)"
+                  (blur)="finishEditing()"
+                  (keydown)="textKey($event)"
+                  (pointerdown)="$event.stopPropagation()"
+                ></textarea>
+              </div>
+
+              <svg *ngIf="a.viewBox" class="wu-pdf-annot-svg" [attr.viewBox]="a.viewBox" [style.opacity]="a.opacity" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <ng-container *ngIf="a.a.type === 'ink'">
+                  <path
+                    *ngFor="let d of a.paths; trackBy: trackIndex"
+                    [attr.d]="d"
+                    fill="none"
+                    [attr.stroke]="$any(a.a).color"
+                    [attr.stroke-width]="$any(a.a).lineWidth"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </ng-container>
+                <ng-container *ngIf="a.a.type === 'highlight'">
+                  <rect *ngFor="let r of a.rects; trackBy: trackIndex" [attr.x]="r.x" [attr.y]="r.y" [attr.width]="r.width" [attr.height]="r.height" [attr.fill]="$any(a.a).color" />
+                </ng-container>
+                <rect
+                  *ngIf="a.a.type === 'rect'"
+                  [attr.x]="a.half"
+                  [attr.y]="a.half"
+                  [attr.width]="atLeast0(a.boxWidth - a.half * 2)"
+                  [attr.height]="atLeast0(a.boxHeight - a.half * 2)"
+                  [attr.fill]="$any(a.a).fill || 'none'"
+                  [attr.stroke]="$any(a.a).color"
+                  [attr.stroke-width]="$any(a.a).lineWidth"
+                />
+                <ellipse
+                  *ngIf="a.a.type === 'ellipse'"
+                  [attr.cx]="a.boxWidth / 2"
+                  [attr.cy]="a.boxHeight / 2"
+                  [attr.rx]="atLeast0(a.boxWidth / 2 - a.half)"
+                  [attr.ry]="atLeast0(a.boxHeight / 2 - a.half)"
+                  [attr.fill]="$any(a.a).fill || 'none'"
+                  [attr.stroke]="$any(a.a).color"
+                  [attr.stroke-width]="$any(a.a).lineWidth"
+                />
+                <ng-container *ngIf="a.line">
+                  <line class="wu-pdf-annot-hit" [attr.x1]="a.line[0]" [attr.y1]="a.line[1]" [attr.x2]="a.line[2]" [attr.y2]="a.line[3]" stroke="transparent" [attr.stroke-width]="a.hit" />
+                  <line
+                    [attr.x1]="a.line[0]"
+                    [attr.y1]="a.line[1]"
+                    [attr.x2]="a.line[2]"
+                    [attr.y2]="a.line[3]"
+                    [attr.stroke]="$any(a.a).color"
+                    [attr.stroke-width]="$any(a.a).lineWidth"
+                    [attr.stroke-linecap]="a.head ? 'butt' : 'round'"
+                  />
+                  <polygon *ngIf="a.head" class="wu-pdf-annot-hit" [attr.points]="a.head" [attr.fill]="$any(a.a).color" />
+                </ng-container>
+              </svg>
+
+              <ng-container *ngIf="a.id === selectedId && canEdit && a.id !== editingId">
+                <ng-container *ngIf="!a.ends">
+                  <span
+                    *ngFor="let h of a.a.type === 'text' ? sideHandles : handles"
+                    class="wu-pdf-handle"
+                    [attr.data-handle]="h"
+                    [attr.title]="t.resize"
+                    (pointerdown)="handleDown($event, v, a, h)"
+                  ></span>
+                  <span *ngIf="a.a.type === 'image'" class="wu-pdf-handle wu-pdf-handle-rotate" data-handle="rotate" [attr.title]="t.rotateHandle" (pointerdown)="handleDown($event, v, a, 'rotate')"></span>
+                </ng-container>
+                <ng-container *ngIf="a.ends">
+                  <span class="wu-pdf-handle wu-pdf-handle-end" data-handle="end1" [style.left.%]="a.ends[0]" [style.top.%]="a.ends[1]" [attr.title]="t.resize" (pointerdown)="handleDown($event, v, a, 'end1')"></span>
+                  <span class="wu-pdf-handle wu-pdf-handle-end" data-handle="end2" [style.left.%]="a.ends[2]" [style.top.%]="a.ends[3]" [attr.title]="t.resize" (pointerdown)="handleDown($event, v, a, 'end2')"></span>
+                </ng-container>
+              </ng-container>
+            </div>
+
+            <svg *ngIf="draft && draft.key === v.key" class="wu-pdf-draft" [attr.viewBox]="'0 0 ' + v.base.width + ' ' + v.base.height" aria-hidden="true" focusable="false">
+              <path *ngIf="draft.type === 'draw'" [attr.d]="draft.path" fill="none" [attr.stroke]="draft.color" [attr.stroke-width]="draft.lineWidth" stroke-linecap="round" stroke-linejoin="round" />
+              <line *ngIf="draft.line" [attr.x1]="draft.line[0]" [attr.y1]="draft.line[1]" [attr.x2]="draft.line[2]" [attr.y2]="draft.line[3]" [attr.stroke]="draft.color" [attr.stroke-width]="draft.lineWidth" stroke-linecap="round" />
+              <rect
+                *ngIf="draft.type === 'rect' || draft.type === 'highlight'"
+                [attr.x]="draft.box.x"
+                [attr.y]="draft.box.y"
+                [attr.width]="draft.box.width"
+                [attr.height]="draft.box.height"
+                [attr.fill]="draft.type === 'highlight' ? draft.color : 'none'"
+                fill-opacity="0.35"
+                [attr.stroke]="draft.type === 'highlight' ? 'none' : draft.color"
+                [attr.stroke-width]="draft.lineWidth"
+              />
+              <ellipse
+                *ngIf="draft.type === 'ellipse'"
+                [attr.cx]="draft.box.x + draft.box.width / 2"
+                [attr.cy]="draft.box.y + draft.box.height / 2"
+                [attr.rx]="draft.box.width / 2"
+                [attr.ry]="draft.box.height / 2"
+                fill="none"
+                [attr.stroke]="draft.color"
+                [attr.stroke-width]="draft.lineWidth"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- states ---------- -->
+    <div *ngIf="status !== 'ready'" class="wu-pdf-status" [attr.role]="status === 'error' ? 'alert' : 'status'">
+      <p *ngIf="status === 'loading'" class="wu-pdf-status-text"><span class="wu-pdf-spinner" aria-hidden="true"></span>{{ t.loading }}</p>
+      <p *ngIf="status === 'empty'" class="wu-pdf-status-text">{{ t.empty }}</p>
+      <p *ngIf="status === 'error'" class="wu-pdf-status-text wu-pdf-status-error">{{ errorText }}</p>
+      <form *ngIf="status === 'password'" class="wu-pdf-password" (submit)="submitPassword($event, pw)">
+        <label class="wu-pdf-status-text" [class.wu-pdf-status-error]="passwordWrong" [attr.for]="uid + '-pw'">{{ passwordWrong ? t.passwordWrong : t.passwordTitle }}</label>
+        <div class="wu-pdf-password-row">
+          <input #pw [id]="uid + '-pw'" type="password" class="wu-pdf-input" autocomplete="off" [attr.placeholder]="t.password" />
+          <button type="submit" class="wu-pdf-btn wu-pdf-btn-primary wu-pdf-btn-text">{{ t.passwordSubmit }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<ng-template #outlineTree let-nodes>
+  <ul class="wu-pdf-outline-list">
+    <li *ngFor="let n of nodes">
+      <div class="wu-pdf-outline-row">
+        <button
+          *ngIf="n.items.length"
+          type="button"
+          class="wu-pdf-outline-toggle"
+          [class.wu-pdf-outline-open]="n.open"
+          [attr.aria-expanded]="n.open"
+          [attr.aria-label]="n.title"
+          (click)="n.open = !n.open"
+        >
+          <span wuPdfIcon="chevron"></span>
+        </button>
+        <a class="wu-pdf-outline-link" [attr.href]="n.url || '#'" [attr.target]="n.url ? '_blank' : null" [attr.rel]="n.url ? 'noopener noreferrer' : null" (click)="openOutline(n, $event)">{{ n.title }}</a>
+      </div>
+      <ng-container *ngIf="n.open && n.items.length">
+        <ng-container *ngTemplateOutlet="outlineTree; context: { $implicit: n.items }"></ng-container>
+      </ng-container>
+    </li>
+  </ul>
+</ng-template>
+
+<!-- The menus. A wide viewer shows one under its button; a narrow one as a sheet over the pages (see .wu-pdf-sheet). -->
+<ng-template #shapesMenu>
+  <div class="wu-pdf-menu" role="menu" [attr.aria-label]="t.shapes">
+    <button *ngFor="let s of shapeTools" type="button" role="menuitem" class="wu-pdf-menu-item" [attr.data-tool]="s" [class.wu-pdf-menu-item-on]="tool === s" (click)="setTool(s)">
+      <span [wuPdfIcon]="s"></span>
+      <span>{{ toolLabel(s) }}</span>
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #signatureMenu>
+  <div class="wu-pdf-menu wu-pdf-sign" role="dialog" [attr.aria-label]="t.signature">
+    <wu-signature-pad #pad [height]="150" [penColor]="defaults.color" [ariaLabel]="t.signature"></wu-signature-pad>
+    <div class="wu-pdf-sign-actions">
+      <button type="button" class="wu-pdf-btn wu-pdf-btn-text" (click)="menu = null">{{ t.cancel }}</button>
+      <button type="button" class="wu-pdf-btn wu-pdf-btn-primary wu-pdf-btn-text" data-action="signature-use" (click)="useSignature()">{{ t.signatureUse }}</button>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #stampsMenu>
+  <div class="wu-pdf-menu" role="menu" [attr.aria-label]="t.stamp">
+    <button *ngFor="let s of stamps; trackBy: trackIndex" type="button" role="menuitem" class="wu-pdf-menu-item" (click)="addStamp(s)">
+      <img *ngIf="s.image" class="wu-pdf-menu-thumb" [src]="s.image" alt="" />
+      <span *ngIf="!s.image" wuPdfIcon="stamp"></span>
+      <span>{{ s.label }}</span>
+    </button>
+  </div>
+</ng-template>
+
+<!-- What a narrow viewer's bar has no room for. -->
+<ng-template #moreMenu>
+  <div class="wu-pdf-menu" role="menu" [attr.aria-label]="t.more">
+    <button
+      *ngIf="f.sidebar && (f.thumbnails || f.outline)"
+      type="button"
+      role="menuitem"
+      class="wu-pdf-menu-item"
+      data-action="sidebar"
+      [class.wu-pdf-menu-item-on]="sidebarOpen"
+      (click)="menu = null; toggleSidebar()"
+    >
+      <span wuPdfIcon="sidebar"></span>
+      <span>{{ f.thumbnails ? t.thumbnails : t.outline }}</span>
+    </button>
+    <button *ngIf="f.find" type="button" role="menuitem" class="wu-pdf-menu-item" data-action="find" (click)="toggleFind()">
+      <span wuPdfIcon="find"></span>
+      <span>{{ t.find }}</span>
+    </button>
+    <ng-container *ngIf="f.zoom">
+      <button type="button" role="menuitem" class="wu-pdf-menu-item" data-action="zoom-auto" [class.wu-pdf-menu-item-on]="zoomSelect === 'auto'" (click)="menu = null; setZoom('auto')">
+        <span wuPdfIcon="zoomIn"></span>
+        <span>{{ t.zoom }}: {{ t.zoomAuto }}</span>
+      </button>
+      <button type="button" role="menuitem" class="wu-pdf-menu-item" data-action="zoom-width" [class.wu-pdf-menu-item-on]="zoomSelect === 'page-width'" (click)="menu = null; setZoom('page-width')">
+        <span wuPdfIcon="zoomIn"></span>
+        <span>{{ t.zoom }}: {{ t.zoomWidth }}</span>
+      </button>
+      <button type="button" role="menuitem" class="wu-pdf-menu-item" data-action="zoom-fit" [class.wu-pdf-menu-item-on]="zoomSelect === 'page-fit'" (click)="menu = null; setZoom('page-fit')">
+        <span wuPdfIcon="zoomOut"></span>
+        <span>{{ t.zoom }}: {{ t.zoomFit }}</span>
+      </button>
+    </ng-container>
+    <button *ngIf="f.rotate" type="button" role="menuitem" class="wu-pdf-menu-item" data-action="rotate" (click)="menu = null; rotate(1)">
+      <span wuPdfIcon="rotate"></span>
+      <span>{{ t.rotate }}</span>
+    </button>
+    <label *ngIf="f.open" class="wu-pdf-menu-item" data-action="open">
+      <input type="file" class="wu-pdf-file" accept="application/pdf,.pdf" [attr.aria-label]="t.open" (change)="menu = null; openFile($event)" />
+      <span wuPdfIcon="open"></span>
+      <span>{{ t.open }}</span>
+    </label>
+    <button *ngIf="f.download" type="button" role="menuitem" class="wu-pdf-menu-item" data-action="download" (click)="menu = null; download()">
+      <span wuPdfIcon="download"></span>
+      <span>{{ t.download }}</span>
+    </button>
+    <button *ngIf="f.print" type="button" role="menuitem" class="wu-pdf-menu-item" data-action="print" (click)="menu = null; print()">
+      <span wuPdfIcon="print"></span>
+      <span>{{ t.print }}</span>
+    </button>
+    <button *ngIf="f.fullscreen" type="button" role="menuitem" class="wu-pdf-menu-item" data-action="fullscreen" (click)="menu = null; toggleFullscreen()">
+      <span [wuPdfIcon]="isFullscreen ? 'exitFullscreen' : 'fullscreen'"></span>
+      <span>{{ isFullscreen ? t.exitFullscreen : t.fullscreen }}</span>
+    </button>
+  </div>
+</ng-template>
+
+<!-- What the tool in hand draws with, or the selected annotation's look. -->
+<ng-template #styleControls>
+  <ng-container *ngIf="styleTarget !== 'image'">
+    <button
+      *ngFor="let c of palette"
+      type="button"
+      class="wu-pdf-swatch"
+      [class.wu-pdf-swatch-on]="styleColor === c"
+      [style.background]="c"
+      [attr.aria-label]="t.color + ' ' + c"
+      [attr.aria-pressed]="styleColor === c"
+      (click)="setStyle({ color: c })"
+    ></button>
+    <input type="color" class="wu-pdf-color" [attr.aria-label]="t.customColor" [attr.title]="t.customColor" [value]="styleColor" (change)="colorInput($event)" />
+  </ng-container>
+
+  <label *ngIf="styleTarget === 'ink' || styleTarget === 'shape' || styleTarget === 'line'" class="wu-pdf-field-label">
+    <span class="wu-pdf-sr">{{ t.lineWidth }}</span>
+    <input type="range" class="wu-pdf-range" min="1" max="12" step="1" [attr.title]="t.lineWidth" [value]="styleLineWidth" (change)="numberInput($event, 'lineWidth')" />
+  </label>
+
+  <ng-container *ngIf="styleTarget === 'text'">
+    <select class="wu-pdf-input wu-pdf-font-size" [attr.aria-label]="t.fontSize" [attr.title]="t.fontSize" (change)="numberInput($event, 'fontSize')">
+      <option *ngFor="let s of fontSizes" [value]="s" [selected]="s === styleFontSize">{{ s }}</option>
+    </select>
+    <ng-container *ngIf="selected && selected.type === 'text'">
+      <button type="button" class="wu-pdf-btn" data-action="bold" [class.wu-pdf-btn-on]="isOn('bold')" [attr.aria-pressed]="isOn('bold')" [attr.aria-label]="t.bold" [attr.title]="t.bold" (click)="toggleText('bold')">
+        <span wuPdfIcon="bold"></span>
+      </button>
+      <button type="button" class="wu-pdf-btn" data-action="italic" [class.wu-pdf-btn-on]="isOn('italic')" [attr.aria-pressed]="isOn('italic')" [attr.aria-label]="t.italic" [attr.title]="t.italic" (click)="toggleText('italic')">
+        <span wuPdfIcon="italic"></span>
+      </button>
+      <button type="button" class="wu-pdf-btn" [class.wu-pdf-btn-on]="alignOf() === 'left'" [attr.aria-pressed]="alignOf() === 'left'" [attr.aria-label]="t.alignLeft" [attr.title]="t.alignLeft" (click)="setStyle({ align: 'left' })">
+        <span wuPdfIcon="alignLeft"></span>
+      </button>
+      <button type="button" class="wu-pdf-btn" [class.wu-pdf-btn-on]="alignOf() === 'center'" [attr.aria-pressed]="alignOf() === 'center'" [attr.aria-label]="t.alignCenter" [attr.title]="t.alignCenter" (click)="setStyle({ align: 'center' })">
+        <span wuPdfIcon="alignCenter"></span>
+      </button>
+      <button type="button" class="wu-pdf-btn" [class.wu-pdf-btn-on]="alignOf() === 'right'" [attr.aria-pressed]="alignOf() === 'right'" [attr.aria-label]="t.alignRight" [attr.title]="t.alignRight" (click)="setStyle({ align: 'right' })">
+        <span wuPdfIcon="alignRight"></span>
+      </button>
+    </ng-container>
+  </ng-container>
+
+  <ng-container *ngIf="selected && styleTarget === 'shape'">
+    <button type="button" class="wu-pdf-btn" [class.wu-pdf-btn-on]="!styleFill" [attr.aria-pressed]="!styleFill" [attr.aria-label]="t.noFill" [attr.title]="t.noFill" (click)="setStyle({ fill: null })">
+      <span wuPdfIcon="noFill"></span>
+    </button>
+    <input type="color" class="wu-pdf-color" [attr.aria-label]="t.fill" [attr.title]="t.fill" [value]="styleFill || '#ffffff'" (change)="fillInput($event)" />
+  </ng-container>
+
+  <label *ngIf="selected" class="wu-pdf-field-label">
+    <span class="wu-pdf-sr">{{ t.opacity }}</span>
+    <input type="range" class="wu-pdf-range" min="10" max="100" step="5" [attr.title]="t.opacity" [value]="styleOpacity * 100" (change)="numberInput($event, 'opacity')" />
+  </label>
+
+  <button *ngIf="selected" type="button" class="wu-pdf-btn wu-pdf-btn-danger" data-action="delete" [attr.aria-label]="t.delete" [attr.title]="t.delete" (click)="removeAnnotation()">
+    <span wuPdfIcon="delete"></span>
+  </button>
+</ng-template>

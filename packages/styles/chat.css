@@ -28,8 +28,9 @@
     gap: var(--wu-chat-gap);
     min-height: 0;
     padding: 1rem;
+    /* No overscroll-behavior: contained, the wheel never reached the page while the pointer was over the messages,
+       even when they all fit (WUI-028). At either end of the list the page scrolls on, as everywhere else. */
     overflow-y: auto;
-    overscroll-behavior: contain;
     scrollbar-width: thin;
   }
   .wu-chat-more {

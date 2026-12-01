@@ -102,6 +102,7 @@ import { EmptyStateDemo, ErrorPageDemo, ResultDemo } from '../shared/demos-state
 import { BottomBarDemo, DockDemo, FooterDemo } from '../shared/demos-shell';
 import { DescriptionsDemo, StatDemo } from '../shared/demos-stat';
 import { SignaturePadDemo } from '../shared/demos-signaturepad';
+import { PdfViewerDemo } from '../shared/demos-pdfviewer';
 import { ChatDemo } from '../shared/demos-chat';
 import { SchedulerDemo } from '../shared/demos-scheduler';
 import { ThaiDemo } from '../shared/demos-thai';
@@ -408,6 +409,9 @@ export class DescriptionsPageV3 extends DescriptionsDemo {}
 
 @Component({ selector: 'docs-signaturepad-v3', templateUrl: '../shared/signaturepad.html', standalone: false })
 export class SignaturePadPageV3 extends SignaturePadDemo {}
+
+@Component({ selector: 'docs-pdfviewer-v3', templateUrl: '../shared/pdfviewer.html', standalone: false })
+export class PdfViewerPageV3 extends PdfViewerDemo {}
 
 @Component({ selector: 'docs-chat-v3', templateUrl: '../shared/chat.html', standalone: false })
 export class ChatPageV3 extends ChatDemo {}

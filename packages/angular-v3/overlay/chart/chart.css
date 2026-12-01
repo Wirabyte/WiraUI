@@ -638,6 +638,42 @@
   .wu-chart-tooltip-flip {
     transform: translate(calc(-100% - 14px), -50%);
   }
+  /* Anchored to what it describes (the default): over it, or beside it where there is no room above, with a small
+     arrow from the box to the bar, point or slice. */
+  .wu-chart-tooltip-top {
+    transform: translate(-50%, calc(-100% - 10px));
+  }
+  .wu-chart-tooltip-right {
+    transform: translate(10px, -50%);
+  }
+  .wu-chart-tooltip-left {
+    transform: translate(calc(-100% - 10px), -50%);
+  }
+  :is(.wu-chart-tooltip-top, .wu-chart-tooltip-right, .wu-chart-tooltip-left)::after {
+    content: '';
+    position: absolute;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1px solid var(--wu-chart-tooltip-border);
+    border-top-color: transparent;
+    border-left-color: transparent;
+    background: var(--wu-chart-tooltip-bg);
+  }
+  .wu-chart-tooltip-top::after {
+    bottom: calc(-0.25rem - 1px);
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .wu-chart-tooltip-right::after {
+    top: 50%;
+    left: calc(-0.25rem - 1px);
+    transform: translateY(-50%) rotate(135deg);
+  }
+  .wu-chart-tooltip-left::after {
+    top: 50%;
+    right: calc(-0.25rem - 1px);
+    transform: translateY(-50%) rotate(-45deg);
+  }
   .wu-chart-tooltip-title {
     margin-bottom: 0.25rem;
     font-weight: 600;

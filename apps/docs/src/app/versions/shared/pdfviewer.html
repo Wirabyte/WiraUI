@@ -1,0 +1,133 @@
+<docs-component-page [doc]="doc">
+  <ng-template docsFeatures>
+    <docs-section id="import" [section]="sec['import']">
+      <docs-import [names]="doc"></docs-import>
+    </docs-section>
+
+    <docs-section id="setup" [section]="sec['setup']">
+      <docs-code [code]="$any(code['install'])" lang="bash"></docs-code>
+      <docs-code [code]="$any(code['setup'])" lang="ts"></docs-code>
+    </docs-section>
+    <docs-section id="worker" [section]="sec['worker']" [level]="3">
+      <docs-code [code]="$any(code['worker'])" lang="json" file="angular.json"></docs-code>
+    </docs-section>
+    @if (angular15) {
+      <docs-section id="angular15" [section]="sec['angular15']" [level]="3"></docs-section>
+    }
+
+    <docs-section id="basic" [section]="sec['basic']">
+      <docs-demo [html]="code['basic']" [ts]="ts['basic']" layout="stack">
+        <wu-pdf-viewer id="d-pdf-basic" [src]="file('memo')" [height]="520" [(page)]="page" (onLoad)="pages = $event.pages"></wu-pdf-viewer>
+        <span class="docs-demo-output">
+          page: <code id="d-pdf-page">{{ page }}</code> · onLoad pages: <code id="d-pdf-pages">{{ pages }}</code>
+        </span>
+      </docs-demo>
+    </docs-section>
+
+    <docs-section id="parts" [section]="sec['parts']">
+      <docs-demo [html]="code['parts']" [ts]="ts['parts']" layout="grid">
+        <wu-pdf-viewer
+          id="d-pdf-reader"
+          [src]="file('memo')"
+          [height]="460"
+          [features]="{ sidebar: false, print: false, download: false, fullscreen: false, rotate: false }"
+        ></wu-pdf-viewer>
+        <wu-pdf-viewer id="d-pdf-plain" [src]="file('memo')" [height]="460" zoom="page-fit" [features]="{ toolbar: false }"></wu-pdf-viewer>
+      </docs-demo>
+    </docs-section>
+
+    <docs-section id="password" [section]="sec['password']">
+      <docs-demo [html]="code['password']" [ts]="ts['password']" layout="stack">
+        <wu-pdf-viewer id="d-pdf-locked" [src]="file('locked')" [height]="360" [features]="{ toolbar: false }" (onLoad)="lockedPages = $event.pages"></wu-pdf-viewer>
+        <span class="docs-demo-output">onLoad pages: <code id="d-pdf-locked-pages">{{ lockedPages }}</code></span>
+      </docs-demo>
+    </docs-section>
+
+    <docs-section id="editing" [section]="sec['editing']">
+      <docs-demo [html]="code['editing']" [ts]="ts['editing']" layout="stack">
+        <wu-pdf-viewer
+          id="d-pdf-edit"
+          [src]="file('memo')"
+          [height]="640"
+          [editable]="true"
+          [stamps]="local(stamps)"
+          [(annotations)]="annotations"
+          (onDirtyChange)="dirty = $event"
+          (onSave)="saved($event)"
+        ></wu-pdf-viewer>
+        <span class="docs-demo-output">
+          annotations: <code id="d-pdf-count">{{ annotations.length }}</code> · dirty: <code id="d-pdf-dirty">{{ dirty }}</code> · saved:
+          <code id="d-pdf-saved">{{ savedSize || '–' }}</code>
+        </span>
+        <span class="docs-demo-output"><code id="d-pdf-json">{{ summary() }}</code></span>
+      </docs-demo>
+    </docs-section>
+
+    <docs-section id="forms" [section]="sec['forms']">
+      <docs-demo [html]="code['forms']" [ts]="ts['forms']" layout="stack">
+        <wu-pdf-viewer
+          id="d-pdf-form"
+          src="pdf/form.pdf"
+          [height]="520"
+          [features]="{ sidebar: false, rotate: false, find: false }"
+          (onFormChange)="formChanged($event)"
+          (onSave)="formSaved($event)"
+        ></wu-pdf-viewer>
+        <span class="docs-demo-output">
+          onFormChange: <code id="d-pdf-form-field">{{ lastField || '–' }}</code> · values: <code id="d-pdf-form-values">{{ formValues }}</code> · saved:
+          <code id="d-pdf-form-saved">{{ formSize || '–' }}</code>
+        </span>
+      </docs-demo>
+    </docs-section>
+
+    <docs-section id="pages" [section]="sec['pages']">
+      <docs-demo [html]="code['pages']" [ts]="ts['pages']" layout="stack">
+        <wu-pdf-viewer
+          #organizer
+          id="d-pdf-organizer"
+          [src]="file('memo')"
+          [height]="560"
+          [editable]="true"
+          [sidebarVisible]="true"
+          [features]="{ text: false, draw: false, highlight: false, shapes: false, image: false, stamps: false, signature: false }"
+          (pagesChange)="pageOrder = order($event)"
+        ></wu-pdf-viewer>
+        <div class="docs-demo-actions">
+          <wu-button id="d-pdf-add-pages" [label]="tx('เพิ่มหน้าจากไฟล์แนบ')" icon="wi wi-plus" (onClick)="addAttachment(organizer)"></wu-button>
+          <span class="docs-demo-output">pagesChange: <code id="d-pdf-order">{{ pageOrder || '–' }}</code></span>
+        </div>
+      </docs-demo>
+    </docs-section>
+
+    <docs-section id="methods" [section]="sec['methods']">
+      <docs-demo [html]="code['methods']" [ts]="ts['methods']" layout="stack">
+        <wu-pdf-viewer #viewer id="d-pdf-methods" [src]="file('memo')" [height]="560" [editable]="true"></wu-pdf-viewer>
+        <div class="docs-demo-actions">
+          <wu-button id="d-pdf-stamp" [label]="tx('ประทับตราที่หน้า 1')" icon="wi wi-stamp" (onClick)="stampFirstPage(viewer)"></wu-button>
+          <wu-button id="d-pdf-note" [label]="tx('เพิ่มข้อความที่หน้า 2')" icon="wi wi-pencil" severity="secondary" [outlined]="true" (onClick)="addNote(viewer)"></wu-button>
+          <wu-button id="d-pdf-goto" [label]="tx('ไปหน้า 3')" severity="secondary" [outlined]="true" (onClick)="viewer.goToPage(3)"></wu-button>
+          <wu-button id="d-pdf-zoom" [label]="tx('ซูม 150%')" severity="secondary" [outlined]="true" (onClick)="viewer.setZoom(1.5)"></wu-button>
+          <wu-button id="d-pdf-fit" [label]="tx('พอดีหน้า')" severity="secondary" [outlined]="true" (onClick)="viewer.setZoom('page-fit')"></wu-button>
+          <wu-button id="d-pdf-find" [label]="tx('ค้นหา A4')" icon="wi wi-search" severity="secondary" [outlined]="true" (onClick)="search(viewer)"></wu-button>
+          <wu-button id="d-pdf-bytes" label="toBytes()" severity="secondary" [outlined]="true" (onClick)="measure(viewer)"></wu-button>
+          <wu-button id="d-pdf-save" label="save()" icon="wi wi-save" (onClick)="saveNow(viewer)"></wu-button>
+        </div>
+        <span class="docs-demo-output">
+          find('A4'): <code id="d-pdf-found">{{ found }}</code> · <code id="d-pdf-size">{{ size || '–' }}</code>
+        </span>
+      </docs-demo>
+    </docs-section>
+
+    <docs-section id="server" [section]="sec['server']">
+      <docs-code [code]="$any(code['server'])" lang="ts"></docs-code>
+    </docs-section>
+
+    <docs-section id="tokens" [section]="sec['tokens']">
+      <docs-demo [html]="code['tokens']" [css]="css['tokens']" layout="stack">
+        <wu-pdf-viewer id="d-pdf-themed" [src]="file('memo')" [height]="420" styleClass="docs-pdf-paper" [features]="{ sidebar: false }"></wu-pdf-viewer>
+      </docs-demo>
+    </docs-section>
+
+    <docs-section id="keyboard" [section]="sec['keyboard']"></docs-section>
+  </ng-template>
+</docs-component-page>

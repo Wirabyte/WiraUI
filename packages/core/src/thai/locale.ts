@@ -236,10 +236,102 @@ export interface WuLocale {
   chat?: WuChatMessages;
   /** wu-signature-pad */
   signaturePad?: { label: string; hint: string; clear: string; undo: string };
+  /** wu-pdf-viewer: the toolbar, the editing tools, the page organiser and the states. `{0}` / `{1}` are filled in. */
+  pdfViewer?: WuPdfViewerMessages;
   /** wu-scheduler: the toolbar, the views and the "+{count} more" link of a full day. */
   scheduler?: { today: string; previous: string; next: string; day: string; week: string; month: string; allDay: string; more: string; noEvents: string };
   /** wu-stat: how a screen reader says the trend. */
   stat?: { up: string; down: string; same: string };
+}
+
+export interface WuPdfViewerMessages {
+  document: string;
+  sidebar: string;
+  thumbnails: string;
+  outline: string;
+  noOutline: string;
+  previous: string;
+  next: string;
+  page: string;
+  /** `{0}` is the number of pages. */
+  pageOf: string;
+  /** `{0}` is a page number. */
+  pageLabel: string;
+  zoom: string;
+  zoomIn: string;
+  zoomOut: string;
+  zoomAuto: string;
+  zoomWidth: string;
+  zoomFit: string;
+  rotate: string;
+  rotateLeft: string;
+  find: string;
+  findPlaceholder: string;
+  findPrevious: string;
+  findNext: string;
+  /** `{0}` is the match shown, `{1}` how many there are. */
+  findCount: string;
+  findNone: string;
+  matchCase: string;
+  close: string;
+  open: string;
+  download: string;
+  print: string;
+  fullscreen: string;
+  exitFullscreen: string;
+  /** The button of a narrow viewer that holds what its bar has no room for. */
+  more: string;
+  save: string;
+  saving: string;
+  tools: string;
+  select: string;
+  text: string;
+  draw: string;
+  highlight: string;
+  shapes: string;
+  rect: string;
+  ellipse: string;
+  line: string;
+  arrow: string;
+  image: string;
+  stamp: string;
+  signature: string;
+  organize: string;
+  undo: string;
+  redo: string;
+  delete: string;
+  color: string;
+  customColor: string;
+  fill: string;
+  noFill: string;
+  lineWidth: string;
+  fontSize: string;
+  bold: string;
+  italic: string;
+  alignLeft: string;
+  alignCenter: string;
+  alignRight: string;
+  opacity: string;
+  signatureUse: string;
+  cancel: string;
+  moveEarlier: string;
+  moveLater: string;
+  deletePage: string;
+  addFile: string;
+  resize: string;
+  rotateHandle: string;
+  textPlaceholder: string;
+  /** `{0}` is what it is (a tool's name or a stamp's label), `{1}` the page. */
+  annotationOn: string;
+  loading: string;
+  empty: string;
+  error: string;
+  saveError: string;
+  passwordTitle: string;
+  passwordWrong: string;
+  password: string;
+  passwordSubmit: string;
+  field: string;
 }
 
 export interface WuChatMessages {
@@ -718,6 +810,90 @@ export const TH_LOCALE: WuLocale = {
     messages: 'ข้อความ',
   },
   signaturePad: { label: 'ช่องเซ็นชื่อ', hint: 'เซ็นชื่อในกรอบนี้', clear: 'ล้าง', undo: 'ย้อนกลับ' },
+  pdfViewer: {
+    document: 'เอกสาร PDF',
+    sidebar: 'แถบข้าง',
+    thumbnails: 'หน้าเอกสาร',
+    outline: 'สารบัญ',
+    noOutline: 'เอกสารนี้ไม่มีสารบัญ',
+    previous: 'หน้าก่อนหน้า',
+    next: 'หน้าถัดไป',
+    page: 'หน้า',
+    pageOf: 'จาก {0}',
+    pageLabel: 'หน้า {0}',
+    zoom: 'ขนาดการแสดงผล',
+    zoomIn: 'ขยาย',
+    zoomOut: 'ย่อ',
+    zoomAuto: 'อัตโนมัติ',
+    zoomWidth: 'พอดีความกว้าง',
+    zoomFit: 'พอดีหน้า',
+    rotate: 'หมุนหน้าตามเข็มนาฬิกา',
+    rotateLeft: 'หมุนหน้าทวนเข็มนาฬิกา',
+    find: 'ค้นหา',
+    findPlaceholder: 'ค้นหาในเอกสาร',
+    findPrevious: 'รายการก่อนหน้า',
+    findNext: 'รายการถัดไป',
+    findCount: '{0} จาก {1}',
+    findNone: 'ไม่พบข้อความ',
+    matchCase: 'ตรงตามตัวพิมพ์เล็ก-ใหญ่',
+    close: 'ปิด',
+    open: 'เปิดไฟล์',
+    download: 'ดาวน์โหลด',
+    print: 'พิมพ์',
+    fullscreen: 'แสดงเต็มจอ',
+    exitFullscreen: 'ออกจากเต็มจอ',
+    more: 'เพิ่มเติม',
+    save: 'บันทึก',
+    saving: 'กำลังบันทึก…',
+    tools: 'เครื่องมือแก้ไข',
+    select: 'เลือกและย้าย',
+    text: 'ข้อความ',
+    draw: 'วาดเส้น',
+    highlight: 'ไฮไลต์',
+    shapes: 'รูปทรง',
+    rect: 'สี่เหลี่ยม',
+    ellipse: 'วงรี',
+    line: 'เส้นตรง',
+    arrow: 'ลูกศร',
+    image: 'รูปภาพ',
+    stamp: 'ตราประทับ',
+    signature: 'ลายเซ็น',
+    organize: 'จัดการหน้า',
+    undo: 'ย้อนกลับ',
+    redo: 'ทำซ้ำ',
+    delete: 'ลบ',
+    color: 'สี',
+    customColor: 'สีอื่น',
+    fill: 'สีพื้น',
+    noFill: 'ไม่มีสีพื้น',
+    lineWidth: 'ความหนาเส้น',
+    fontSize: 'ขนาดตัวอักษร',
+    bold: 'ตัวหนา',
+    italic: 'ตัวเอียง',
+    alignLeft: 'ชิดซ้าย',
+    alignCenter: 'กึ่งกลาง',
+    alignRight: 'ชิดขวา',
+    opacity: 'ความทึบ',
+    signatureUse: 'วางลายเซ็น',
+    cancel: 'ยกเลิก',
+    moveEarlier: 'เลื่อนไปก่อนหน้า',
+    moveLater: 'เลื่อนไปถัดไป',
+    deletePage: 'ลบหน้า',
+    addFile: 'เพิ่มหน้าจากไฟล์',
+    resize: 'ปรับขนาด',
+    rotateHandle: 'หมุน',
+    textPlaceholder: 'พิมพ์ข้อความ',
+    annotationOn: '{0} หน้า {1}',
+    loading: 'กำลังโหลดเอกสาร…',
+    empty: 'ยังไม่ได้เลือกเอกสาร',
+    error: 'ไม่สามารถเปิดเอกสารได้',
+    saveError: 'ไม่สามารถบันทึกเอกสารได้',
+    passwordTitle: 'เอกสารนี้ต้องใช้รหัสผ่าน',
+    passwordWrong: 'รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง',
+    password: 'รหัสผ่าน',
+    passwordSubmit: 'เปิดเอกสาร',
+    field: 'ช่องกรอกข้อมูล',
+  },
   scheduler: {
     today: 'วันนี้',
     previous: 'ก่อนหน้า',
@@ -1077,6 +1253,90 @@ export const EN_LOCALE: WuLocale = {
     messages: 'Messages',
   },
   signaturePad: { label: 'Signature', hint: 'Sign in the box', clear: 'Clear', undo: 'Undo' },
+  pdfViewer: {
+    document: 'PDF document',
+    sidebar: 'Sidebar',
+    thumbnails: 'Pages',
+    outline: 'Outline',
+    noOutline: 'This document has no outline',
+    previous: 'Previous page',
+    next: 'Next page',
+    page: 'Page',
+    pageOf: 'of {0}',
+    pageLabel: 'Page {0}',
+    zoom: 'Zoom',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    zoomAuto: 'Automatic',
+    zoomWidth: 'Page width',
+    zoomFit: 'Whole page',
+    rotate: 'Rotate page clockwise',
+    rotateLeft: 'Rotate page anticlockwise',
+    find: 'Find',
+    findPlaceholder: 'Find in document',
+    findPrevious: 'Previous match',
+    findNext: 'Next match',
+    findCount: '{0} of {1}',
+    findNone: 'No matches',
+    matchCase: 'Match case',
+    close: 'Close',
+    open: 'Open file',
+    download: 'Download',
+    print: 'Print',
+    fullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
+    more: 'More',
+    save: 'Save',
+    saving: 'Saving…',
+    tools: 'Editing tools',
+    select: 'Select and move',
+    text: 'Text',
+    draw: 'Draw',
+    highlight: 'Highlight',
+    shapes: 'Shapes',
+    rect: 'Rectangle',
+    ellipse: 'Ellipse',
+    line: 'Line',
+    arrow: 'Arrow',
+    image: 'Image',
+    stamp: 'Stamp',
+    signature: 'Signature',
+    organize: 'Organise pages',
+    undo: 'Undo',
+    redo: 'Redo',
+    delete: 'Delete',
+    color: 'Colour',
+    customColor: 'Another colour',
+    fill: 'Fill',
+    noFill: 'No fill',
+    lineWidth: 'Line width',
+    fontSize: 'Font size',
+    bold: 'Bold',
+    italic: 'Italic',
+    alignLeft: 'Align left',
+    alignCenter: 'Centre',
+    alignRight: 'Align right',
+    opacity: 'Opacity',
+    signatureUse: 'Place signature',
+    cancel: 'Cancel',
+    moveEarlier: 'Move earlier',
+    moveLater: 'Move later',
+    deletePage: 'Delete page',
+    addFile: 'Add pages from a file',
+    resize: 'Resize',
+    rotateHandle: 'Rotate',
+    textPlaceholder: 'Type here',
+    annotationOn: '{0}, page {1}',
+    loading: 'Loading document…',
+    empty: 'No document selected',
+    error: 'The document could not be opened',
+    saveError: 'The document could not be saved',
+    passwordTitle: 'This document needs a password',
+    passwordWrong: 'Wrong password. Please try again.',
+    password: 'Password',
+    passwordSubmit: 'Open document',
+    field: 'Form field',
+  },
   scheduler: {
     today: 'Today',
     previous: 'Previous',

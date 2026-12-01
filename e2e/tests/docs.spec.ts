@@ -7049,3 +7049,25 @@ test('Theming → CSS never changes the primary colour on its own, in any versio
   await expect(page.locator('#primary-note')).toContainText('Do not change the primary colour through --wu-primary-color alone');
   await expect(code('docs-section#scoped')).toContainText('background of the chosen item');
 });
+
+test('the PdfViewer page shows its files in every version, from a route below the root', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = collectErrors(page);
+  for (const v of ['v1', 'v2', 'v3']) {
+    await page.goto(`/${v}/components/pdfviewer`);
+    // The samples are named relative to <base href> ("pdf/memo.pdf"), not to this page's address.
+    await expect(page.locator('#d-pdf-basic .wu-pdf-canvas').first()).toBeVisible();
+    await expect(page.locator('#d-pdf-pages')).toHaveText('4');
+    await expect(page.locator('#d-pdf-basic .wu-pdf-page')).toHaveCount(4);
+    // Several viewers on the page, each with its own file: the form's fields are inputs.
+    await page.locator('#d-pdf-form').scrollIntoViewIfNeeded();
+    await expect(page.locator('#d-pdf-form .wu-pdf-field').first()).toBeVisible();
+    // From code: a stamp is added, and the file with it written in is larger than nothing.
+    await page.locator('#d-pdf-stamp').scrollIntoViewIfNeeded();
+    await page.locator('#d-pdf-stamp button').click();
+    await expect(page.locator('#d-pdf-methods .wu-pdf-annot')).toHaveCount(1);
+    await page.locator('#d-pdf-bytes button').click();
+    await expect(page.locator('#d-pdf-size')).toContainText('toBytes()', { timeout: 60_000 });
+  }
+  expect(errors).toEqual([]);
+});

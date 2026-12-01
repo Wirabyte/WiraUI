@@ -51,6 +51,7 @@ money: WuChartSeries[] = [
 - `barRadius` · `cutout`: `number` = `4` · `0.62` — rounded bar ends (px; only the outer end of a stack) · doughnut hole
 - `centerValue` · `centerLabel`: `string` = total · `รวม` (locale) — doughnut middle text
 - `tooltip` · `animate`: `boolean` = `true`
+- `tooltipPosition`: `'point' | 'pointer'` = `'point'` — over the bar, point or slice it describes, with an arrow to it (beside it where there is no room above); `'pointer'` follows the mouse
 - `emptyMessage`: `string` = locale; `ariaLabel`: `string` = `title`; `styleClass`/`style` (STYLE_ROW)
 
 **Inputs · axes and numbers**

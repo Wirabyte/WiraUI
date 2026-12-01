@@ -118,6 +118,7 @@ export interface VersionPages {
   stat: Type<unknown>;
   descriptions: Type<unknown>;
   signaturepad: Type<unknown>;
+  pdfviewer: Type<unknown>;
   chat: Type<unknown>;
   scheduler: Type<unknown>;
   thai: Type<unknown>;
@@ -249,6 +250,7 @@ export function versionRoutes(p: VersionPages): Routes {
         { path: 'components/stat', component: p.stat },
         { path: 'components/descriptions', component: p.descriptions },
         { path: 'components/signaturepad', component: p.signaturepad },
+        { path: 'components/pdfviewer', component: p.pdfviewer },
         { path: 'components/chat', component: p.chat },
         { path: 'components/scheduler', component: p.scheduler },
         { path: 'components/thai', component: p.thai },

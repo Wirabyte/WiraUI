@@ -47,6 +47,11 @@
   .wu-listbox-footer {
     border-top: var(--wu-select-header-border-width) solid var(--wu-border);
   }
+  /* The list shares the drop-down's container class, which keeps the wheel to itself: right for a popup, wrong for a
+     list that sits in the page, where the wheel must go on to the page when nothing here scrolls (WUI-028). */
+  .wu-select-list-container.wu-listbox-list-container {
+    overscroll-behavior-y: auto;
+  }
   .wu-listbox-list {
     outline: none;
   }

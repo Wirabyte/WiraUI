@@ -43,7 +43,7 @@ import {
   formatChartValue,
 } from '@wirabyte/ui/core';
 import { WU_CHART_KINDS, WU_CHART_LOOKS } from './chart.icons';
-import { WuChartClickEvent, WuChartLegend, WuChartTipRow, WuChartToggleEvent, WuChartZoomEvent } from './chart.types';
+import { WuChartClickEvent, WuChartLegend, WuChartTip, WuChartTipAnchor, WuChartTipRow, WuChartToggleEvent, WuChartZoomEvent } from './chart.types';
 
 /** The theme's chart colours (`--wu-chart-1` … `-10`), so charts follow the preset and dark mode. */
 const PALETTE = Array.from({ length: 10 }, (_, i) => `var(--wu-chart-${i + 1})`);
@@ -144,6 +144,11 @@ export class WuChart {
   readonly points = input<boolean | undefined, unknown>(undefined, { transform: (v) => (v === undefined || v === null ? undefined : booleanAttribute(v)) });
   readonly grid = input(true, { transform: booleanAttribute });
   readonly tooltip = input(true, { transform: booleanAttribute });
+  /**
+   * Where the tooltip sits: `'point'` (default) over the bar, point or slice it describes, with a small arrow to it;
+   * `'pointer'` beside the mouse, wherever it is in the column.
+   */
+  readonly tooltipPosition = input<'point' | 'pointer'>('point');
   readonly animate = input(true, { transform: booleanAttribute });
 
   /** How values read: `'number'`, `'integer'`, `'percent'`, `'currency'`, `'compact'` or a function. */
@@ -559,9 +564,9 @@ export class WuChart {
     if (m?.generic) {
       const band = this.hoverBand();
       if (!band?.tip || !this.tooltip() || m.empty) return null;
-      const x = at ? at.x : band.cx;
-      const y = at ? at.y : band.cy + band.h / 2;
-      return { title: band.tip.title, rows: band.tip.rows, x, y, flip: x > m.width / 2 };
+      const boxed = band.w > 0 && band.h > 0 && !band.arc && !band.points;
+      const anchor = boxed ? { x: band.cx, y: band.y, left: band.x, right: band.x + band.w } : { x: band.cx, y: band.cy, left: band.cx, right: band.cx };
+      return this.placeTip(band.tip.title, band.tip.rows, at, anchor, { x: band.cx, y: band.cy + band.h / 2 }, m);
     }
     if (!m || i === null || !this.tooltip() || m.empty) return null;
     const { labels, series } = this.target();
@@ -598,10 +603,63 @@ export class WuChart {
     }
     if (!rows.length) return null;
     const band = m.hover.find((h) => h.index === i && (h.series === undefined || h.series === this.hoveredSeries()));
-    const x = at ? at.x : band?.cx ?? 0;
-    const y = at ? at.y : band ? band.cy + (this.isRound() ? 0 : band.h / 2) : 0;
-    return { title, rows, x, y, flip: x > m.width / 2 };
+    const centre = { x: band?.cx ?? 0, y: band ? band.cy + (this.isRound() ? 0 : band.h / 2) : 0 };
+    return this.placeTip(title, rows, at, this.anchorOf(m, i, band), centre, m);
   });
+
+  /**
+   * What the tooltip points at when it is anchored to the data: the top middle of the bars and points of the hovered
+   * label (the far end of bars drawn across), and how far they reach to each side.
+   */
+  private anchorOf(m: ChartModel, i: number, band: ChartHoverBand | undefined): WuChartTipAnchor | null {
+    if (!band) return null;
+    const at = (x: number, y: number): WuChartTipAnchor => ({ x, y, left: x, right: x });
+    if (this.kind() === 'scatter') {
+      const dot = m.dots.find((d) => d.index === i && this.hoveredSeries() === d.series) || m.dots.find((d) => d.index === i);
+      return dot ? { x: dot.cx, y: dot.cy - dot.r, left: dot.cx - dot.r, right: dot.cx + dot.r } : at(band.cx, band.cy);
+    }
+    if (this.isCells()) {
+      const cell = m.cells.find((c) => c.index === i && c.series === this.hoveredSeries());
+      return cell ? { x: cell.x + cell.w / 2, y: cell.y, left: cell.x, right: cell.x + cell.w } : at(band.cx, band.cy);
+    }
+    if (this.isRound() || this.kind() === 'radar') return at(band.cx, band.cy);
+    const bars = m.bars.filter((b) => b.index === i);
+    const dots = m.dots.filter((d) => d.index === i);
+    if (!bars.length && !dots.length) return at(band.cx, band.cy);
+    if (this.isHorizontal()) {
+      const end = Math.max(...bars.map((b) => b.x + b.w), ...dots.map((d) => d.cx));
+      return { x: end, y: band.cy, left: Math.min(...bars.map((b) => b.x), end), right: end, across: true };
+    }
+    const top = Math.min(...bars.map((b) => b.y), ...dots.map((d) => d.cy - Math.max(d.r, 3)));
+    const left = Math.min(...bars.map((b) => b.x), ...dots.map((d) => d.cx - 4));
+    const right = Math.max(...bars.map((b) => b.x + b.w), ...dots.map((d) => d.cx + 4));
+    return { x: bars.length ? (left + right) / 2 : band.cx, y: top, left, right };
+  }
+
+  /**
+   * Where the tooltip goes and which way its arrow points. With `tooltipPosition="pointer"` it follows the mouse (or
+   * sits in the middle of the label when the keyboard moved there). Otherwise it stands over what it describes; where
+   * there is no room above, it stands beside it instead, so it never leaves the chart.
+   */
+  private placeTip(title: string, rows: WuChartTipRow[], pointer: { x: number; y: number } | null, anchor: WuChartTipAnchor | null, centre: { x: number; y: number }, m: ChartModel): WuChartTip {
+    if (this.tooltipPosition() === 'pointer' || !anchor) {
+      const x = pointer ? pointer.x : centre.x;
+      return { title, rows, x, y: pointer ? pointer.y : centre.y, place: x > m.width / 2 ? 'follow-flip' : 'follow' };
+    }
+    // The browser lays the box out; its size here is a guess from its text, good enough to keep it inside the chart.
+    const longest = Math.max(title.length, ...rows.map((r) => r.name.length + r.value.length + 4));
+    const width = Math.min(Math.max(longest * 7.5 + 44, 128), 288);
+    const height = (rows.length + (title ? 1 : 0)) * 22 + 22;
+    const gap = 12;
+    if (!anchor.across && anchor.x - width / 2 >= 0 && anchor.x + width / 2 <= m.width && anchor.y - height - gap >= 0) {
+      return { title, rows, x: anchor.x, y: anchor.y, place: 'top' };
+    }
+    const y = Math.min(Math.max(anchor.across ? anchor.y : anchor.y + height / 2, height / 2), Math.max(m.height - height / 2, height / 2));
+    const roomRight = anchor.right + gap + width <= m.width;
+    const roomLeft = anchor.left - gap - width >= 0;
+    const right = anchor.across ? roomRight || !roomLeft : roomRight && (anchor.x <= m.width / 2 || !roomLeft);
+    return { title, rows, x: right ? anchor.right : anchor.left, y, place: right ? 'right' : 'left' };
+  }
   /** The series of the hovered scatter dot, heatmap cell or treemap tile. */
   readonly hoveredSeries = signal<number | null>(null);
 

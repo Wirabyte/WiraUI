@@ -2804,6 +2804,15 @@ wu-scroller {
   font-size: 13px;
 }
 
+/* PdfViewer page: the viewer with its own tokens (the sample's .paper-viewer). */
+.docs-pdf-paper {
+  --wu-pdf-bg: color-mix(in srgb, var(--wu-primary-color) 10%, var(--wu-card-bg));
+  --wu-pdf-radius: 16px;
+  --wu-pdf-button-size: 2.5rem;
+  --wu-pdf-page-shadow: 0 0 0 1px var(--wu-border);
+  --wu-pdf-hit-bg: rgba(34, 197, 94, 0.4);
+}
+
 /* Chat page: the bubble template with quick replies. */
 .docs-chat-text {
   white-space: pre-wrap;

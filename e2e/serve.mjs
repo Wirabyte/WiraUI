@@ -14,6 +14,7 @@ const TYPES = {
   '.ico': 'image/x-icon',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
+  '.pdf': 'application/pdf',
 };
 
 createServer((req, res) => {

@@ -1337,4 +1337,40 @@
       <wu-scheduler id="clock-sched" [startHour]="8" [endHour]="12"></wu-scheduler>
     </div>
   </section>
+  <!-- PDF viewer. Shown on demand, so the other tests never load pdf.js. -->
+  <section id="pdf" class="pg-gallery">
+    <h2>PDF viewer</h2>
+    <button id="pdf-show" type="button" (click)="pdfShown = true">แสดงเอกสาร PDF</button>
+    <ng-container *ngIf="pdfShown">
+      <wu-pdf-viewer #pdfEdit id="pdf-edit" src="assets/pdf/memo.pdf" [height]="620" [editable]="true" [stamps]="pdfStamps" [(annotations)]="pdfAnnotations" [(page)]="pdfPage"
+        (onLoad)="pdfPages = $event.pages" (onDirtyChange)="pdfDirty = $event" (onSave)="pdfSaved($event)" (onError)="pdfError = $event.during"></wu-pdf-viewer>
+      <p id="pdf-state">หน้า {{ pdfPage }} จาก {{ pdfPages }} · รอบันทึก {{ pdfDirty }} · {{ pdfAnnotations.length }} รายการ · บันทึกแล้ว {{ pdfSavedBytes }} ไบต์ · {{ pdfError }}</p>
+      <button id="pdf-add" type="button" (click)="pdfAddPages(pdfEdit)">เพิ่มหน้าจากไฟล์แนบ</button>
+
+      <!-- Several viewers at once, each with its own parts switched off. -->
+      <div class="pg-row" style="align-items: flex-start">
+        <div style="flex: 1 1 22rem; min-width: 0">
+          <wu-pdf-viewer id="pdf-form" src="assets/pdf/form.pdf" [height]="460" [features]="{ sidebar: false, print: false, fullscreen: false, rotate: false, find: false }"
+            (onFormChange)="pdfForm = pdfFormText($event.values)" (onSave)="pdfFormSaved = $event.bytes.length"></wu-pdf-viewer>
+          <p id="pdf-form-state">{{ pdfForm }} · {{ pdfFormSaved }}</p>
+        </div>
+        <div style="flex: 1 1 22rem; min-width: 0">
+          <wu-pdf-viewer id="pdf-plain" src="assets/pdf/memo.pdf" [height]="460" zoom="page-fit" [features]="{ toolbar: false }"></wu-pdf-viewer>
+        </div>
+      </div>
+
+      <!-- What save() gave back, opened from its bytes, and a file that asks for its password. -->
+      <div class="pg-row" style="align-items: flex-start">
+        <div style="flex: 1 1 22rem; min-width: 0">
+          <wu-pdf-viewer id="pdf-saved" [src]="pdfSavedSrc" [height]="420" zoom="page-fit" [features]="{ download: false, print: false, fullscreen: false, find: false }"
+            (onLoad)="pdfSavedPages = $event.pages"></wu-pdf-viewer>
+          <p id="pdf-saved-state">{{ pdfSavedPages }}</p>
+        </div>
+        <div style="flex: 1 1 22rem; min-width: 0">
+          <wu-pdf-viewer id="pdf-locked" src="assets/pdf/locked.pdf" [height]="420" [features]="{ toolbar: false }" (onLoad)="pdfLockedPages = $event.pages"></wu-pdf-viewer>
+          <p id="pdf-locked-state">{{ pdfLockedPages }}</p>
+        </div>
+      </div>
+    </ng-container>
+  </section>
 </main>

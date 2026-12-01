@@ -697,6 +697,13 @@ options = { plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero
         row('barRadius · cutout', 'number', '4 · 0.62', 'มุมมนของแท่ง (px) · ขนาดรูโดนัท', 'Rounded bar ends (px) · doughnut hole'),
         row('centerValue · centerLabel', 'string', 'ผลรวม · รวม', 'ข้อความกลางโดนัท', 'Text in the doughnut’s middle'),
         row('tooltip · animate', BOOL, 'true', 'tooltip · การเคลื่อนไหว', 'Tooltip · animation'),
+        row(
+          'tooltipPosition',
+          "'point' | 'pointer'",
+          "'point'",
+          'ที่อยู่ของ tooltip: point อยู่เหนือแท่ง จุด หรือชิ้นที่มันบอกค่า มีหางชี้ไปหา (ไม่มีที่ด้านบนจะอยู่ด้านข้าง) · pointer เลื่อนตามเมาส์',
+          'Where the tooltip sits: point is over the bar, point or slice it describes, with an arrow to it (beside it where there is no room above) · pointer follows the mouse'
+        ),
         row('emptyMessage', 'string', 'locale', 'ข้อความเมื่อไม่มีข้อมูล', 'Shown when there is no data'),
         row('ariaLabel', 'string', 'title', 'ชื่อของกราฟสำหรับโปรแกรมอ่านจอ', 'The chart’s name for screen readers'),
         STYLE_ROW,

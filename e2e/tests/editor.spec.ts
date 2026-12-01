@@ -438,3 +438,24 @@ test('editor on phones: the toolbar wraps, nothing overflows the screen', async 
   expect(bar.height).toBeGreaterThan(40);
 });
 
+
+test('the wheel over an editor reaches the page (WUI-028)', async ({ page }) => {
+  await page.goto('/');
+  await ed(page).scrollIntoViewIfNeeded();
+  const box = (await area(page).boundingBox())!;
+  // The text fits: the writing area has nothing to scroll, so the wheel belongs to the page.
+  expect(await area(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 100);
+  // The same rule for every box that sits in the page: none of them keeps the up-and-down wheel to itself.
+  const kept = await page.evaluate(() =>
+    ['.wu-editor-area', '.wu-chat-scroll', '.wu-picklist-list', '.wu-scroller', '.wu-scrollpanel-content', '.wu-terminal', '.wu-listbox-list-container', '.wu-aside-menu:not(.wu-aside-menu-mobile) .wu-aside-menu-body']
+      .flatMap((selector) => [...document.querySelectorAll(selector)].map((el) => ({ selector, y: getComputedStyle(el).overscrollBehaviorY })))
+      // An engine that does not report the property has nothing to check here; the wheel above is the real test.
+      .filter((found) => found.y === 'contain' || found.y === 'none')
+      .map((found) => found.selector)
+  );
+  expect(kept).toEqual([]);
+});

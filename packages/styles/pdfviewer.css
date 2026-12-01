@@ -1,0 +1,912 @@
+/* wu-pdf-viewer. Shared by wiraui v1, v2 and v3. A toolbar over a scrolling column of pages; each page is a
+   picture with its text, form fields and annotations laid over it. Everything on a page is placed in percent, so a
+   zoom only changes the page's size. */
+@layer wiraui.components {
+  :is(wu-pdf-viewer, wu-pdfViewer, wu-pdfviewer) {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .wu-pdf {
+    --_btn: var(--wu-pdf-button-size);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: var(--wu-pdf-height);
+    min-height: 12rem;
+    overflow: hidden;
+    border: 1px solid var(--wu-border);
+    border-radius: var(--wu-pdf-radius);
+    background: var(--wu-pdf-bg);
+    color: var(--wu-text);
+    font-family: var(--wu-font-family);
+    font-size: var(--wu-font-size);
+  }
+  /* Focused from code only (so the keyboard works after a click that left focus elsewhere): no ring of its own. */
+  .wu-pdf:focus {
+    outline: 0;
+  }
+  .wu-pdf-fullscreen {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+  .wu-pdf *,
+  .wu-pdf *::before,
+  .wu-pdf *::after {
+    box-sizing: border-box;
+  }
+  .wu-pdf-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .wu-pdf-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .wu-pdf-muted {
+    margin: 0;
+    padding: 0.75rem;
+    color: var(--wu-text-muted);
+  }
+
+  /* ---------- toolbar ---------- */
+  .wu-pdf-toolbar {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding: 0.375rem 0.5rem;
+    border-bottom: 1px solid var(--wu-border);
+    background: var(--wu-pdf-toolbar-bg);
+  }
+  .wu-pdf-editbar {
+    z-index: 2;
+  }
+  .wu-pdf-group {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+  }
+  .wu-pdf-group + .wu-pdf-group {
+    padding-inline-start: 0.5rem;
+    border-inline-start: 1px solid var(--wu-border);
+  }
+  /* The last group sits at the far end, also on the row it wraps to in a narrow viewer. */
+  .wu-pdf-group.wu-pdf-group-end {
+    margin-inline-start: auto;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .wu-pdf-btn {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-width: var(--_btn);
+    height: var(--_btn);
+    margin: 0;
+    padding: 0 0.375rem;
+    border: 1px solid transparent;
+    border-radius: var(--wu-radius-md);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--wu-transition),
+      color var(--wu-transition);
+  }
+  .wu-pdf-btn:hover:not(:disabled) {
+    background: var(--wu-hover-bg);
+  }
+  .wu-pdf-btn:disabled {
+    opacity: var(--wu-disabled-opacity);
+    cursor: default;
+  }
+  .wu-pdf-btn:focus-visible,
+  .wu-pdf-btn:focus-within,
+  .wu-pdf-swatch:focus-visible,
+  .wu-pdf-tab:focus-visible,
+  .wu-pdf-thumb-button:focus-visible,
+  .wu-pdf-menu-item:focus-visible,
+  .wu-pdf-outline-link:focus-visible,
+  .wu-pdf-outline-toggle:focus-visible,
+  .wu-pdf-add:focus-within {
+    outline: var(--wu-control-focus-outline);
+    outline-offset: var(--wu-control-focus-offset);
+    box-shadow: var(--wu-control-focus-shadow);
+  }
+  .wu-pdf-btn:focus-within:not(:focus-visible):not(:has(:focus-visible)) {
+    outline: 0;
+    box-shadow: none;
+  }
+  .wu-pdf-btn-on,
+  .wu-pdf-btn-on:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--wu-primary-color) 14%, transparent);
+    color: var(--wu-primary-color);
+  }
+  .wu-pdf-btn-text {
+    padding: 0 0.75rem;
+  }
+  .wu-pdf-btn-primary,
+  .wu-pdf-btn-primary:hover:not(:disabled) {
+    background: var(--wu-primary-color);
+    color: var(--wu-primary-contrast);
+  }
+  .wu-pdf-btn-primary:hover:not(:disabled) {
+    filter: brightness(0.94);
+  }
+  .wu-pdf-btn-danger:hover:not(:disabled) {
+    color: var(--wu-danger-color);
+  }
+  .wu-pdf-btn-small {
+    --_btn: 1.75rem;
+    padding: 0 0.125rem;
+  }
+  .wu-pdf-icon {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .wu-pdf-btn-small .wu-pdf-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+  .wu-pdf-input {
+    height: var(--_btn);
+    margin: 0;
+    padding: 0 0.5rem;
+    border: var(--wu-field-border-width) solid var(--wu-field-border);
+    border-radius: var(--wu-input-radius);
+    background: var(--wu-field-bg);
+    color: inherit;
+    font: inherit;
+  }
+  .wu-pdf-input:focus-visible,
+  .wu-pdf-color:focus-visible,
+  .wu-pdf-range:focus-visible {
+    outline: var(--wu-control-focus-outline);
+    outline-offset: var(--wu-control-focus-offset);
+    box-shadow: var(--wu-control-focus-shadow);
+  }
+  .wu-pdf-page-input {
+    width: 3.25rem;
+    text-align: center;
+  }
+  .wu-pdf-page-total {
+    padding: 0 0.25rem;
+    color: var(--wu-text-muted);
+    white-space: nowrap;
+  }
+  .wu-pdf-zoom {
+    max-width: 9.5rem;
+  }
+  .wu-pdf-font-size {
+    width: 4.25rem;
+  }
+
+  /* ---------- a narrow viewer (under 640px wide) ---------- */
+  /* Each bar is one row that scrolls sideways when it must; nothing wraps into a second line. */
+  .wu-pdf.wu-pdf-narrow {
+    /* Smaller than a touch screen gets elsewhere, so a phone fits each bar without scrolling; still a comfortable target. */
+    --_btn: 2.25rem;
+  }
+  .wu-pdf-narrow .wu-pdf-toolbar {
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 0.25rem 0.375rem;
+    /* A thin bar shows only when a viewer is too narrow even for one row, so it is plain that the row scrolls. */
+    scrollbar-width: thin;
+  }
+  .wu-pdf-narrow .wu-pdf-group {
+    flex: none;
+  }
+  .wu-pdf-narrow .wu-pdf-group + .wu-pdf-group {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .wu-pdf-narrow .wu-pdf-page-total {
+    padding: 0 0.125rem;
+  }
+  /* Delete comes first in the row of colours and sizes, which may scroll: it must not hide past the edge. */
+  .wu-pdf-narrow .wu-pdf-style .wu-pdf-btn-danger {
+    order: -1;
+  }
+  .wu-pdf-narrow .wu-pdf-page-input {
+    width: 2.75rem;
+    padding: 0 0.25rem;
+  }
+  .wu-pdf-narrow .wu-pdf-style {
+    gap: 0.375rem;
+  }
+  /* The menu of the button just pressed, as a sheet over the top of the pages: a bar that scrolls would clip a menu
+     hanging under its button. */
+  .wu-pdf-sheet {
+    position: absolute;
+    top: 0.375rem;
+    inset-inline: 0.375rem;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100% - 0.75rem);
+    overflow: auto;
+    padding: 0.25rem;
+    border: 1px solid var(--wu-border);
+    border-radius: var(--wu-radius-md);
+    background: var(--wu-card-bg);
+    box-shadow: var(--wu-shadow-md);
+  }
+  .wu-pdf-sheet .wu-pdf-menu {
+    position: static;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .wu-pdf-sheet .wu-pdf-menu-item {
+    min-height: 2.75rem;
+  }
+  .wu-pdf-sheet .wu-pdf-sign {
+    padding: 0.25rem;
+  }
+
+  /* ---------- look of the tool in hand ---------- */
+  .wu-pdf-style {
+    gap: 0.25rem;
+  }
+  .wu-pdf-swatch {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--wu-pdf-toolbar-bg);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--wu-border);
+    cursor: pointer;
+  }
+  .wu-pdf-swatch-on {
+    box-shadow: 0 0 0 2px var(--wu-primary-color);
+  }
+  .wu-pdf-color {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--wu-border);
+    border-radius: var(--wu-radius-sm);
+    background: none;
+    cursor: pointer;
+  }
+  .wu-pdf-field-label {
+    display: inline-flex;
+    align-items: center;
+  }
+  .wu-pdf-range {
+    width: 5rem;
+    margin: 0;
+    accent-color: var(--wu-primary-color);
+  }
+
+  /* ---------- menus ---------- */
+  .wu-pdf-menu-wrap {
+    position: relative;
+    display: flex;
+  }
+  .wu-pdf-menu {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    inset-inline-start: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    min-width: 11rem;
+    max-width: min(22rem, 80vw);
+    max-height: 18rem;
+    overflow: auto;
+    padding: 0.25rem;
+    border: 1px solid var(--wu-border);
+    border-radius: var(--wu-radius-md);
+    background: var(--wu-card-bg);
+    box-shadow: var(--wu-shadow-md);
+  }
+  .wu-pdf-menu-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    border-radius: var(--wu-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .wu-pdf-menu-item:hover,
+  .wu-pdf-menu-item-on {
+    background: var(--wu-hover-bg);
+  }
+  .wu-pdf-menu-thumb {
+    flex: none;
+    width: 3rem;
+    height: 1.75rem;
+    object-fit: contain;
+  }
+  .wu-pdf-sign {
+    width: min(22rem, 86vw);
+    max-height: none;
+    padding: 0.5rem;
+    gap: 0.5rem;
+    overflow: visible;
+  }
+  .wu-pdf-sign-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  /* ---------- find ---------- */
+  .wu-pdf-find {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding: 0.375rem 0.5rem;
+    border-bottom: 1px solid var(--wu-border);
+    background: var(--wu-pdf-toolbar-bg);
+  }
+  .wu-pdf-find-input {
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 20rem;
+  }
+  .wu-pdf-find-count {
+    min-width: 4.5rem;
+    color: var(--wu-text-muted);
+    white-space: nowrap;
+  }
+  .wu-pdf-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    white-space: nowrap;
+  }
+  .wu-pdf-check input {
+    margin: 0;
+    accent-color: var(--wu-primary-color);
+  }
+
+  /* ---------- body ---------- */
+  .wu-pdf-body {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .wu-pdf-scroll {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: auto;
+    outline: 0;
+  }
+  .wu-pdf-pages {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    min-width: 100%;
+    padding: 1rem 0.5rem;
+  }
+  .wu-pdf-page {
+    position: relative;
+    flex: none;
+    /* Centred while it fits; a page wider than the viewer starts at the left edge so all of it can be scrolled to. */
+    margin-inline: auto;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: var(--wu-pdf-page-shadow);
+  }
+  .wu-pdf-canvas-holder,
+  .wu-pdf-text,
+  .wu-pdf-widgets {
+    position: absolute;
+    inset: 0;
+  }
+  .wu-pdf-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* The page's own text, invisible over the picture: there to be selected, copied and found. */
+  .wu-pdf-text {
+    overflow: hidden;
+    line-height: 1;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .wu-pdf-selectable .wu-pdf-text {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .wu-pdf-text > span {
+    position: absolute;
+    color: transparent;
+    white-space: pre;
+    transform-origin: 0 0;
+    cursor: text;
+  }
+  .wu-pdf-text ::selection {
+    background: color-mix(in srgb, var(--wu-primary-color) 30%, transparent);
+    color: transparent;
+  }
+  .wu-pdf-hit {
+    border-radius: 2px;
+    background: var(--wu-pdf-hit-bg);
+    color: transparent;
+  }
+  .wu-pdf-hit-current {
+    background: var(--wu-pdf-hit-current-bg);
+  }
+
+  /* ---------- form fields and links ---------- */
+  .wu-pdf-widgets {
+    pointer-events: none;
+  }
+  .wu-pdf-widget {
+    position: absolute;
+    margin: 0;
+    pointer-events: auto;
+  }
+  .wu-pdf-link:hover {
+    background: color-mix(in srgb, var(--wu-primary-color) 12%, transparent);
+  }
+  .wu-pdf-field {
+    padding: 0 0.2em;
+    border: 1px solid color-mix(in srgb, var(--wu-primary-color) 45%, transparent);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--wu-primary-color) 8%, #fff);
+    color: #111;
+    font-family: var(--wu-font-family);
+    line-height: 1.2;
+    resize: none;
+  }
+  textarea.wu-pdf-field {
+    padding: 0.15em 0.2em;
+  }
+  .wu-pdf-field:focus,
+  .wu-pdf-tick:focus-visible {
+    outline: 2px solid var(--wu-primary-color);
+    outline-offset: 0;
+  }
+  .wu-pdf-field:read-only {
+    background: transparent;
+  }
+  .wu-pdf-tick {
+    accent-color: var(--wu-primary-color);
+    cursor: pointer;
+  }
+
+  /* ---------- annotations ---------- */
+  .wu-pdf-annots {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  .wu-pdf-capture .wu-pdf-annots {
+    pointer-events: auto;
+    cursor: crosshair;
+    /* The finger draws instead of scrolling the page. */
+    touch-action: none;
+  }
+  .wu-pdf-tool-text .wu-pdf-annots {
+    cursor: text;
+  }
+  .wu-pdf-annot {
+    position: absolute;
+    outline: 0;
+  }
+  .wu-pdf-tool-select .wu-pdf-annot {
+    pointer-events: auto;
+    cursor: move;
+    touch-action: none;
+  }
+  /* A line is picked up by its stroke, not by the empty box around it. */
+  .wu-pdf-tool-select .wu-pdf-annot:is([data-type='line'], [data-type='arrow']) {
+    pointer-events: none;
+  }
+  .wu-pdf-tool-select .wu-pdf-annot-hit {
+    pointer-events: stroke;
+    cursor: move;
+  }
+  .wu-pdf-tool-select polygon.wu-pdf-annot-hit {
+    pointer-events: fill;
+  }
+  .wu-pdf-annot[data-type='highlight'] {
+    mix-blend-mode: multiply;
+  }
+  .wu-pdf-annot:focus-visible {
+    outline: 2px solid var(--wu-primary-color);
+    outline-offset: 2px;
+  }
+  .wu-pdf-annot-selected,
+  .wu-pdf-annot-selected:focus-visible {
+    outline: 1px dashed var(--wu-primary-color);
+    outline-offset: 0;
+    mix-blend-mode: normal;
+  }
+  .wu-pdf-annot-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .wu-pdf-annot-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .wu-pdf-annot-text {
+    width: 100%;
+    font-family: var(--wu-pdf-text-font);
+    line-height: normal;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .wu-pdf-annot-value {
+    display: block;
+    /* An empty box keeps the height of one line. */
+    min-height: 1lh;
+  }
+  .wu-pdf-annot-input {
+    display: block;
+    width: 100%;
+    min-height: 1lh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    resize: none;
+  }
+  .wu-pdf-annot-editing {
+    outline: 1px solid var(--wu-primary-color);
+    cursor: text;
+  }
+
+  .wu-pdf-handle {
+    position: absolute;
+    z-index: 1;
+    width: var(--wu-pdf-handle-size);
+    height: var(--wu-pdf-handle-size);
+    border: 1px solid var(--wu-primary-color);
+    border-radius: 2px;
+    background: #fff;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  /* A bigger area to hit than to see. */
+  .wu-pdf-handle::after {
+    content: '';
+    position: absolute;
+    inset: -0.375rem;
+  }
+  .wu-pdf-handle[data-handle='nw'] { left: 0; top: 0; cursor: nwse-resize; }
+  .wu-pdf-handle[data-handle='n'] { left: 50%; top: 0; cursor: ns-resize; }
+  .wu-pdf-handle[data-handle='ne'] { left: 100%; top: 0; cursor: nesw-resize; }
+  .wu-pdf-handle[data-handle='e'] { left: 100%; top: 50%; cursor: ew-resize; }
+  .wu-pdf-handle[data-handle='se'] { left: 100%; top: 100%; cursor: nwse-resize; }
+  .wu-pdf-handle[data-handle='s'] { left: 50%; top: 100%; cursor: ns-resize; }
+  .wu-pdf-handle[data-handle='sw'] { left: 0; top: 100%; cursor: nesw-resize; }
+  .wu-pdf-handle[data-handle='w'] { left: 0; top: 50%; cursor: ew-resize; }
+  .wu-pdf-handle-rotate {
+    left: 50%;
+    top: -1.25rem;
+    border-radius: 50%;
+    cursor: grab;
+  }
+  .wu-pdf-handle-end {
+    border-radius: 50%;
+    cursor: move;
+  }
+  .wu-pdf-draft {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* ---------- sidebar ---------- */
+  .wu-pdf-sidebar {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: var(--wu-pdf-sidebar-width);
+    min-height: 0;
+    border-inline-end: 1px solid var(--wu-border);
+    background: var(--wu-pdf-toolbar-bg);
+  }
+  .wu-pdf-narrow .wu-pdf-sidebar {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 2;
+    box-shadow: var(--wu-shadow-md);
+  }
+  .wu-pdf-tabs {
+    display: flex;
+    flex: none;
+    border-bottom: 1px solid var(--wu-border);
+  }
+  .wu-pdf-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 2.25rem;
+    margin: 0;
+    padding: 0 0.25rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--wu-text-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .wu-pdf-tab-on {
+    border-bottom-color: var(--wu-primary-color);
+    color: var(--wu-primary-color);
+  }
+  .wu-pdf-thumbs,
+  .wu-pdf-outline {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+  }
+  .wu-pdf-thumbs {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.5rem;
+  }
+  .wu-pdf-thumb {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+  }
+  .wu-pdf-thumb-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.25rem;
+    border: 2px solid transparent;
+    border-radius: var(--wu-radius-sm);
+    background: transparent;
+    color: var(--wu-text-muted);
+    font: inherit;
+    font-size: 0.8125em;
+    cursor: pointer;
+  }
+  .wu-pdf-thumb-current .wu-pdf-thumb-button {
+    border-color: var(--wu-primary-color);
+    color: var(--wu-primary-color);
+  }
+  .wu-pdf-thumb-canvas {
+    display: block;
+    width: 100%;
+    max-width: 8.25rem;
+    height: auto;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--wu-border);
+  }
+  .wu-pdf-thumb-tools {
+    display: flex;
+    gap: 0.125rem;
+  }
+  .wu-pdf-add {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.375rem;
+    border: 1px dashed var(--wu-border);
+    border-radius: var(--wu-radius-md);
+    color: var(--wu-text-muted);
+    font-size: 0.875em;
+    text-align: center;
+    cursor: pointer;
+  }
+  .wu-pdf-add:hover {
+    border-color: var(--wu-primary-color);
+    color: var(--wu-primary-color);
+  }
+  .wu-pdf-outline {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.875em;
+  }
+  .wu-pdf-outline-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wu-pdf-outline-list .wu-pdf-outline-list {
+    padding-inline-start: 0.875rem;
+  }
+  .wu-pdf-outline-row {
+    display: flex;
+    align-items: flex-start;
+    padding-inline-start: 1.5rem;
+  }
+  .wu-pdf-outline-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.75rem;
+    margin: 0;
+    margin-inline-start: -1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--wu-radius-sm);
+    background: transparent;
+    color: var(--wu-text-muted);
+    cursor: pointer;
+  }
+  .wu-pdf-outline-toggle .wu-pdf-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    transition: transform var(--wu-transition);
+  }
+  .wu-pdf-outline-open .wu-pdf-icon {
+    transform: rotate(90deg);
+  }
+  .wu-pdf-outline-link {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.25rem 0.375rem;
+    border-radius: var(--wu-radius-sm);
+    color: inherit;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .wu-pdf-outline-link:hover {
+    background: var(--wu-hover-bg);
+  }
+
+  /* ---------- states ---------- */
+  .wu-pdf-status {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: var(--wu-pdf-bg);
+    text-align: center;
+  }
+  .wu-pdf-status-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    margin: 0;
+    color: var(--wu-text-muted);
+  }
+  .wu-pdf-status-error {
+    color: var(--wu-danger-color);
+  }
+  .wu-pdf-spinner {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid var(--wu-border);
+    border-top-color: var(--wu-primary-color);
+    border-radius: 50%;
+    animation: wu-pdf-spin 0.8s linear infinite;
+  }
+  @keyframes wu-pdf-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .wu-pdf-password {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 100%;
+    margin: 0;
+  }
+  .wu-pdf-password-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .wu-pdf-print-frame {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    width: 0;
+    height: 0;
+    border: 0;
+  }
+
+  @media (pointer: coarse) {
+    .wu-pdf {
+      --_btn: 2.5rem;
+      --wu-pdf-handle-size: 0.875rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wu-pdf-spinner {
+      animation-duration: 2.4s;
+    }
+    .wu-pdf-btn,
+    .wu-pdf-outline-toggle .wu-pdf-icon {
+      transition: none;
+    }
+  }
+  @media print {
+    .wu-pdf-toolbar,
+    .wu-pdf-find,
+    .wu-pdf-sidebar {
+      display: none;
+    }
+  }
+}

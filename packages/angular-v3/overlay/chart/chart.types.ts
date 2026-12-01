@@ -61,6 +61,25 @@ export interface WuChartTipRow {
   value: string;
 }
 
+/** The tooltip as drawn: where it is and which way it points (`follow`: beside the pointer). */
+export interface WuChartTip {
+  title: string;
+  rows: WuChartTipRow[];
+  x: number;
+  y: number;
+  place: 'follow' | 'follow-flip' | 'top' | 'right' | 'left';
+}
+
+/** What an anchored tooltip points at: a point of the drawing and how far the hovered marks reach to each side. */
+export interface WuChartTipAnchor {
+  x: number;
+  y: number;
+  left: number;
+  right: number;
+  /** Bars drawn across: the point is their far end, and the tooltip goes beside it. */
+  across?: boolean;
+}
+
 /** `(zoomChange)`: the labels zoomed into, by index in the whole data (both included). */
 export interface WuChartZoomEvent {
   from: number;

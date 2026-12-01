@@ -40,7 +40,10 @@ const hashOf = (file) => createHash('sha256').update(readFileSync(join(vendor, f
 const stampOf = (name) => join(modules, name, '.wu-pack');
 const readStamp = (name) => (existsSync(stampOf(name)) ? readFileSync(stampOf(name), 'utf8').trim() : '');
 
-const missing = files.some((f) => !existsSync(join(modules, nameOf(f), 'package.json'))) || !existsSync(join(modules, 'chart.js', 'package.json'));
+// Libraries the demos use that wiraui only names as optional peers: chart.js for @wirabyte/ui/chartjs, and the three
+// @wirabyte/ui/pdfviewer works with (tools/setup-playgrounds.mjs installs the same versions).
+const PEERS = { 'chart.js': '^4.5.1', 'pdfjs-dist': '6.5.438', '@wirabyte/w-pdfmaker': '^1.2.0', '@cantoo/pdf-lib': '^2.11.1' };
+const missing = files.some((f) => !existsSync(join(modules, nameOf(f), 'package.json'))) || Object.keys(PEERS).some((name) => !existsSync(join(modules, name, 'package.json')));
 
 if (missing) {
   // --no-save: the docs lockfile never records these local tarballs, so `npm ci` keeps working.
@@ -48,8 +51,9 @@ if (missing) {
   // './' matters: without it npm reads `vendor/x.tgz` as a GitHub owner/repo shorthand.
   for (const f of files) rmSync(join(modules, nameOf(f)), { recursive: true, force: true });
   rmSync(join(docs, '.angular', 'cache'), { recursive: true, force: true });
-  // chart.js is @wirabyte/ui/chartjs's optional peer; it goes in the same install (a second --no-save install would prune it).
-  run(`${process.env.WU_NPM || 'npm'} install --no-save --no-audit --no-fund ${files.map((f) => `./vendor/${f}`).join(' ')} chart.js@^4.5.1`, docs);
+  // The optional peers go in the same install (a second --no-save install would prune them).
+  const peers = Object.entries(PEERS).map(([name, range]) => `${name}@${range}`);
+  run(`${process.env.WU_NPM || 'npm'} install --no-save --no-audit --no-fund ${files.map((f) => `./vendor/${f}`).join(' ')} ${peers.join(' ')}`, docs);
   for (const f of files) writeFileSync(stampOf(nameOf(f)), hashOf(f));
   console.log('docs packages (installed):', files.join(', '));
 } else {

@@ -104,9 +104,13 @@
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    overscroll-behavior: contain;
     scrollbar-width: thin;
     padding: var(--wu-aside-menu-padding);
+  }
+  /* Only the phone drawer keeps the wheel to itself (the page behind it must not move). Beside the page, a contained
+     menu swallowed the wheel whenever the pointer rested on it, even with nothing to scroll (WUI-028). */
+  .wu-aside-menu-mobile .wu-aside-menu-body {
+    overscroll-behavior: contain;
   }
 
   .wu-aside-menu-list {

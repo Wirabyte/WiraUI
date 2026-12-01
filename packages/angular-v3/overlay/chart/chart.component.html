@@ -393,7 +393,16 @@
           </div>
         }
         @if (tip(); as t) {
-          <div class="wu-chart-tooltip" [class.wu-chart-tooltip-flip]="t.flip" [style.left.px]="t.x" [style.top.px]="t.y" aria-hidden="true">
+          <div
+            class="wu-chart-tooltip"
+            [class.wu-chart-tooltip-flip]="t.place === 'follow-flip'"
+            [class.wu-chart-tooltip-top]="t.place === 'top'"
+            [class.wu-chart-tooltip-right]="t.place === 'right'"
+            [class.wu-chart-tooltip-left]="t.place === 'left'"
+            [style.left.px]="t.x"
+            [style.top.px]="t.y"
+            aria-hidden="true"
+          >
             @if (t.title) {
               <div class="wu-chart-tooltip-title">{{ t.title }}</div>
             }

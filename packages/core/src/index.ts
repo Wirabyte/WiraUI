@@ -37,3 +37,4 @@ export * from './organizationchart';
 export * from './i18n';
 export * from './flow';
 export * from './chart';
+export * from './pdf';

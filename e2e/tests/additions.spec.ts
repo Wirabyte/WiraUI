@@ -178,6 +178,14 @@ test('chart page (WiraUI’s own): bars, legend toggling, tooltip, keyboard, dou
   const tip = basic.locator('.wu-chart-tooltip');
   await expect(tip).toBeVisible();
   await expect(tip.locator('.wu-chart-tooltip-row')).toHaveCount(2);
+  // It stands over the bars it describes (beside them where there is no room above), with an arrow to them; moving the
+  // pointer inside the same column leaves it where it is.
+  await expect(tip).toHaveClass(/wu-chart-tooltip-(top|right|left)/);
+  const anchored = (await tip.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.75);
+  await expect(tip).toBeVisible();
+  const still = (await tip.boundingBox())!;
+  expect(Math.abs(still.x - anchored.x) + Math.abs(still.y - anchored.y)).toBeLessThan(1);
   await page.mouse.move(box.x + box.width + 50, box.y - 50);
   await expect(tip).toHaveCount(0);
 
