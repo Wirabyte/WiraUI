@@ -163,6 +163,11 @@ test('chart page (WiraUI’s own): bars, legend toggling, tooltip, keyboard, dou
   await expect(basic.locator('.wu-chart-tick').filter({ hasText: '฿' }).first()).toBeVisible();
   await expect(basic.locator('.wu-chart-legend-item')).toHaveText(['รายรับ', 'รายจ่าย']);
 
+  // The bars grow in: note the drawing once it is at rest.
+  await expect(basic.locator('.wu-chart-entering')).toHaveCount(0);
+  const drawing = () => basic.locator('.wu-chart-bar').evaluateAll((bars) => bars.map((bar) => bar.getAttribute('d')).join(' '));
+  const atRest = await drawing();
+
   // The legend hides a series (its bars shrink away) and shows it again.
   const first = basic.locator('.wu-chart-legend-item').first();
   await first.click();
@@ -170,6 +175,9 @@ test('chart page (WiraUI’s own): bars, legend toggling, tooltip, keyboard, dou
   await expect(basic.locator('.wu-chart-bar')).toHaveCount(6, { timeout: 3000 });
   await first.click();
   await expect(basic.locator('.wu-chart-bar')).toHaveCount(12, { timeout: 3000 });
+  // All twelve are there at once, the ones that came back still growing to where they were. The tooltip below stands
+  // on the bars and rises with them, so nothing is measured before they are back.
+  await expect.poll(drawing).toBe(atRest);
 
   // Pointing at a band shows every series at that label.
   const svg = basic.locator('svg.wu-chart-svg');
