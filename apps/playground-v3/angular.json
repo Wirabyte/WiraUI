@@ -75,6 +75,15 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "ssr": {
+              "browser": "src/ssr/main.ts",
+              "server": "src/ssr/main.server.ts",
+              "outputMode": "static",
+              "tsConfig": "tsconfig.ssr.json",
+              "outputPath": "dist/playground-v3-ssr",
+              "optimization": false,
+              "extractLicenses": false
             }
           },
           "defaultConfiguration": "production"

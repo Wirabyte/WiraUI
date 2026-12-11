@@ -1,8 +1,16 @@
-import { AfterViewInit, Directive, ElementRef, inject, Input, OnChanges, OnDestroy, Renderer2 } from '@angular/core';
+import { isPlatformServer } from '@angular/common';
+import { AfterViewInit, Directive, ElementRef, inject, Input, OnChanges, OnDestroy, PLATFORM_ID, Renderer2 } from '@angular/core';
 import { ɵassertSupportedAngular, ɵrippleAt, ɵsize, ɵtoBool, ɵWU_SKIP_VERSION_CHECK, WuConfig, ɵWuStyleLoader } from '@wirabyte/ui/config';
 import { ɵbuttonExtras } from './button-class';
 import { WU_BUTTON_CSS } from './button.styles';
 import { WuButtonSeverity, WuButtonSize, WuButtonVariant } from './button.types';
+
+/**
+ * What a render on the server leaves on the button for the directive in the browser, which takes both off again
+ * (see `adopt`): the classes it added, and whether loading found the button already disabled.
+ */
+const SSR_CLASSES = 'data-wu-ssr-classes';
+const SSR_BUSY = 'data-wu-ssr-busy';
 
 /**
  * Draws a native `<button>` (or `<a>`) as a wu-button: `<button wuButton label="บันทึก" icon="pi pi-check" class="p-button-sm">`.
@@ -44,6 +52,7 @@ export class WuButtonDirective implements OnChanges, AfterViewInit, OnDestroy {
   private readonly el: HTMLButtonElement = inject(ElementRef).nativeElement;
   private readonly renderer = inject(Renderer2);
   private readonly config = inject(WuConfig);
+  private readonly onServer = isPlatformServer(inject(PLATFORM_ID));
 
   constructor() {
     ɵassertSupportedAngular(inject(ɵWU_SKIP_VERSION_CHECK, { optional: true }));
@@ -55,6 +64,7 @@ export class WuButtonDirective implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    this.adopt();
     this.ready = true;
     this.render();
   }
@@ -66,6 +76,31 @@ export class WuButtonDirective implements OnChanges, AfterViewInit, OnDestroy {
   /** Host listeners hand over a plain `Event` in newer Angular versions; it is a PointerEvent here. */
   press(event: Event): void {
     if (this.config.ripple && !this.el.hasAttribute('disabled')) ɵrippleAt(this.el, event as PointerEvent);
+  }
+
+  /**
+   * A page rendered on the server reaches the browser with this directive's work already in the button, while the
+   * directive there starts knowing none of it. Take it over: the parts (icon or spinner, label, badge), the classes
+   * the server added, and whether it was the server that disabled the button for loading. Without this the first
+   * render adds a second set of parts beside the first, and the classes of a state that changes later stay for good.
+   */
+  private adopt(): void {
+    for (const child of Array.from(this.el.children) as HTMLElement[]) {
+      const cls = child.classList;
+      if (cls.contains('wu-btn-icon') || cls.contains('wu-btn-spinner')) this.iconEl = this.iconEl || child;
+      else if (cls.contains('wu-btn-label')) this.labelEl = this.labelEl || child;
+      else if (cls.contains('wu-btn-badge')) this.badgeEl = this.badgeEl || child;
+    }
+    const classes = this.el.getAttribute(SSR_CLASSES);
+    if (classes !== null) {
+      this.applied = classes.split(' ').filter((k) => !!k);
+      this.renderer.removeAttribute(this.el, SSR_CLASSES);
+    }
+    const busy = this.el.getAttribute(SSR_BUSY);
+    if (busy !== null) {
+      this.wasDisabled = busy === 'disabled';
+      this.renderer.removeAttribute(this.el, SSR_BUSY);
+    }
   }
 
   private render(): void {
@@ -95,14 +130,20 @@ export class WuButtonDirective implements OnChanges, AfterViewInit, OnDestroy {
     this.toggle('p-button-vertical', this.iconPos === 'top' || this.iconPos === 'bottom');
 
     // Loading blocks presses without losing a disabled state the app set itself.
-    if (this._loading && this.wasDisabled === null) {
-      this.wasDisabled = this.el.hasAttribute('disabled');
+    if (this._loading) {
+      if (this.wasDisabled === null) this.wasDisabled = this.el.hasAttribute('disabled');
       this.renderer.setAttribute(this.el, 'disabled', '');
       this.renderer.setAttribute(this.el, 'aria-busy', 'true');
-    } else if (!this._loading && this.wasDisabled !== null) {
+    } else if (this.wasDisabled !== null) {
       if (!this.wasDisabled) this.renderer.removeAttribute(this.el, 'disabled');
       this.renderer.removeAttribute(this.el, 'aria-busy');
       this.wasDisabled = null;
+    }
+
+    if (this.onServer) {
+      this.renderer.setAttribute(this.el, SSR_CLASSES, this.applied.join(' '));
+      if (this.wasDisabled === null) this.renderer.removeAttribute(this.el, SSR_BUSY);
+      else this.renderer.setAttribute(this.el, SSR_BUSY, this.wasDisabled ? 'disabled' : '');
     }
   }
 
@@ -120,7 +161,9 @@ export class WuButtonDirective implements OnChanges, AfterViewInit, OnDestroy {
       ? 'wu-btn-spinner p-button-loading-icon'
       : `wu-btn-icon p-button-icon p-button-icon-${this.iconPos} ${this.icon}`;
     const after = this.iconPos === 'right' || this.iconPos === 'bottom';
-    if (after) this.el.appendChild(icon);
+    const behind = !after && this.behind();
+    this.order(icon, behind ? -2 : 0);
+    if (after || behind) this.el.appendChild(icon);
     else this.el.insertBefore(icon, this.el.firstChild);
   }
 
@@ -136,8 +179,13 @@ export class WuButtonDirective implements OnChanges, AfterViewInit, OnDestroy {
     }
     const label = this.labelEl as HTMLElement;
     label.textContent = this.label;
-    if (this.iconEl && this.iconEl.parentNode === this.el && this.iconPos !== 'right' && this.iconPos !== 'bottom') this.iconEl.after(label);
-    else if (this.iconEl && this.iconEl.parentNode === this.el) this.el.insertBefore(label, this.iconEl);
+    const icon = this.iconEl && this.iconEl.parentNode === this.el ? this.iconEl : null;
+    const leading = !!icon && this.iconPos !== 'right' && this.iconPos !== 'bottom';
+    const behind = leading && this.behind();
+    this.order(label, behind ? -1 : 0);
+    if (behind) this.el.appendChild(label);
+    else if (icon && leading) icon.after(label);
+    else if (icon) this.el.insertBefore(label, icon);
     else this.el.appendChild(label);
   }
 
@@ -154,6 +202,22 @@ export class WuButtonDirective implements OnChanges, AfterViewInit, OnDestroy {
     }
     (this.badgeEl as HTMLElement).textContent = String(this.badge);
     this.el.appendChild(this.badgeEl as HTMLElement);
+  }
+
+  /**
+   * True on the server when the button has content of the app's own. Angular finds that content again in the browser
+   * by its place among the button's children, so nothing may stand in front of it in the HTML: hydration would take
+   * a leading icon for the app's first node (NG0500 in dev mode, text that no longer updates in production). The
+   * parts that lead then go last, and `order` shows them first; the first render in the browser moves them into place.
+   */
+  private behind(): boolean {
+    return this.onServer && Array.from(this.el.childNodes).some((n) => n !== this.iconEl && n !== this.labelEl && n !== this.badgeEl);
+  }
+
+  /** Shows a part before the button's other content (see `behind`), or clears that again with 0. */
+  private order(part: HTMLElement, order: number): void {
+    if (order) part.setAttribute('style', `order:${order}`);
+    else part.removeAttribute('style');
   }
 
   /** Text the app wrote inside the button, besides what this directive added. */

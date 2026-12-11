@@ -1,0 +1,9 @@
+/* The prerendered build (`ng build --configuration ssr`): the page in src/ssr, for e2e/tests/hydration.spec.ts. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/ssr",
+    "types": []
+  },
+  "include": ["src/ssr/**/*.ts"]
+}

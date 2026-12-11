@@ -4,10 +4,10 @@ import { join } from 'node:path';
 
 /**
  * Angular 17+ puts the app in dist/<name>/browser; Angular 15 puts it in dist/<name>. `playground-v3-dev` is the
- * development build of playground-v3, in the same app's dist folder.
+ * development build of playground-v3, in the same app's dist folder, and so is `playground-v3-ssr`, its prerendered page.
  */
 function distOf(name: string): string {
-  const base = join(__dirname, '..', 'apps', name.replace(/-dev$/, ''), 'dist', name);
+  const base = join(__dirname, '..', 'apps', name.replace(/-(dev|ssr)$/, ''), 'dist', name);
   return existsSync(join(base, 'browser')) ? join(base, 'browser') : base;
 }
 
@@ -19,6 +19,7 @@ const PORTS: Record<string, number> = {
   'playground-v1-dev': 4321,
   'playground-v2-dev': 4322,
   'playground-v3-dev': 4323,
+  'playground-v3-ssr': 4333,
 };
 const url = (app: string) => `http://127.0.0.1:${PORTS[app]}`;
 
@@ -63,6 +64,8 @@ export default defineConfig({
     { name: 'v3-dev', testMatch: /devmode\.spec\.ts$/, use: { baseURL: url('playground-v3-dev') } },
     { name: 'v2-dev', testMatch: /devmode\.spec\.ts$/, use: { baseURL: url('playground-v2-dev') } },
     { name: 'v1-dev', testMatch: /devmode\.spec\.ts$/, use: { baseURL: url('playground-v1-dev') } },
+    // The prerendered page of playground-v3 (src/ssr): what the server sent must still be right after hydration.
+    { name: 'v3-ssr', testMatch: /hydration\.spec\.ts$/, use: { baseURL: url('playground-v3-ssr') } },
     { name: 'docs', testMatch: /(docs|studio|excel|additions)\.spec\.ts$/, use: { baseURL: url('docs') } },
     // The docs site must work in all three engines (scroll areas, sticky headers, layout).
     {

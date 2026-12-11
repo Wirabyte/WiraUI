@@ -2,6 +2,19 @@
 
 รุ่นของ `@wirabyte/ui` แยก major ตามช่วง Angular: `1.x` = 15–17, `2.x` = 18–20, `3.x` = 21 ขึ้นไป ทุก major ออกจาก source ชุดเดียวกัน หัวข้อด้านล่างจึงใช้กับทุก major ยกเว้นที่ระบุไว้ ส่วน `@wirabyte/icons` ออกพร้อมกันแต่ใช้เลขของตัวเอง
 
+## 1.3.1 · 2.3.1 · 3.3.1
+
+**แก้บั๊ก**
+
+แอปที่ server เรนเดอร์หน้า (SSR หรือ prerender) แล้ว hydrate ใน browser ด้วย `provideClientHydration()` หน้าที่เรนเดอร์ใน browser อย่างเดียวไม่ได้รับผลกระทบ ([#3](https://github.com/Wirabyte/WiraUI/issues/3))
+
+- ปุ่มแบบ directive (`wuButton` / `pButton` บน `<button>` และ `<a>`): label, icon, spinner และ badge ที่มาจาก input แสดงชุดเดียวหลัง hydrate เดิมมีสองชุด ปุ่มที่ตั้ง `label="Open"` จึงแสดงเป็น "Open Open" เนื่องจาก directive สร้างชุดใหม่ต่อจากชุดที่มากับ HTML ของ server
+- ปุ่มแบบ directive: class ของ `severity`, `variant`, `size`, `raised`, `rounded` และ `loading` ที่ server ใส่ไว้ ถูกถอดออกเมื่อ input เปลี่ยนค่าหลัง hydrate เดิมค้างอยู่ ปุ่มที่เปลี่ยนจาก `danger` เป็น `success` จึงมี class ของทั้งสองสี
+- ปุ่มแบบ directive ที่ server เรนเดอร์ขณะ `loading`: กดได้อีกครั้งเมื่อ loading จบ เดิมค้าง `disabled` ส่วนปุ่มที่แอปตั้ง `disabled` เองยังคง disabled ตามเดิม
+- ปุ่มแบบ directive ที่มี icon ด้านซ้ายหรือด้านบน (หรือ spinner) พร้อมเนื้อหาที่แอปเขียนเองในปุ่ม เช่น `<button wuButton icon="pi pi-check">บันทึก</button>`: hydrate ได้ถูกต้อง เดิม dev mode ขึ้น NG0500 และ production ข้อความในปุ่มไม่เปลี่ยนตามค่าที่ bind ใน HTML ของ server ส่วนที่ directive วาดจะอยู่หลังเนื้อหาของแอป และใช้ `order` จัดให้แสดงก่อน เมื่อ hydrate แล้วจะย้ายกลับตำแหน่งเดิม หน้าตาไม่เปลี่ยน
+- `wuBadge` / `pBadge`: badge แสดงอันเดียวหลัง hydrate เดิมมีสองอันซ้อนกัน
+- `wuResizableColumn` / `pResizableColumn`: แต่ละหัวคอลัมน์มี grip อันเดียวหลัง hydrate
+
 ## 1.3.0 · 2.3.0 · 3.3.0
 
 **Component ใหม่**

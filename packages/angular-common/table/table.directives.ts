@@ -713,14 +713,18 @@ export class WuResizableColumn extends TableChild implements AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    const grip = this.el.ownerDocument.createElement('span');
-    grip.className = 'wu-column-resizer p-column-resizer';
-    grip.setAttribute('aria-hidden', 'true');
+    // On a page the server rendered, its grip is already in the cell: take it over, so there is one and it listens.
+    let grip = Array.from(this.el.children).find((c) => c.classList.contains('wu-column-resizer')) as HTMLSpanElement | undefined;
+    if (!grip) {
+      grip = this.el.ownerDocument.createElement('span');
+      grip.className = 'wu-column-resizer p-column-resizer';
+      grip.setAttribute('aria-hidden', 'true');
+      this.el.appendChild(grip);
+    }
     grip.addEventListener('pointerdown', (e) => {
       if (this.resizable) this.table.startColumnResize(this.el, e);
     });
     grip.addEventListener('click', (e) => e.stopPropagation());
-    this.el.appendChild(grip);
     this.grip = grip;
   }
 

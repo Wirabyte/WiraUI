@@ -52,6 +52,7 @@ export class WuBadgeDirective implements OnInit, OnDestroy {
   private _style: Record<string, any> | null | undefined;
   private badge: HTMLSpanElement | null = null;
   private ready = false;
+  private looked = false;
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
 
   constructor() {
@@ -69,6 +70,13 @@ export class WuBadgeDirective implements OnInit, OnDestroy {
 
   private render(): void {
     if (!this.ready) return;
+    if (!this.looked) {
+      // On a page the server rendered, its badge is already in the host: take it over, so the browser does not add a
+      // second one beside it. Only a `span.wu-badge` directly inside counts (a `<wu-badge>` the app put there is its own).
+      this.looked = true;
+      const sent = Array.from(this.host.children).find((c) => c.tagName === 'SPAN' && c.classList.contains('wu-badge'));
+      if (sent) this.badge = sent as HTMLSpanElement;
+    }
     if (this._disabled) {
       this.badge?.remove();
       this.badge = null;

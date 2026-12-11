@@ -155,6 +155,7 @@ jobs:
   # The apps the browsers test (playgrounds v1–v3 built with `ng add` from the packed tarballs, and the docs site),
   # built once and shared with the e2e jobs below. Each playground is built twice: for production, and for development
   # (dist/playground-<v>-dev) so the dev-mode job can check what WiraUI only does in dev mode.
+  # playground-v3 also gets a prerendered page (dist/playground-v3-ssr) for the hydration job.
   apps:
     name: Build the playgrounds and the docs site
     runs-on: ${{ vars.WU_RUNNER || 'self-hosted' }}
@@ -201,6 +202,8 @@ jobs:
           - { name: 'components · Firefox', browser: firefox, projects: '--project=v3-firefox' }
           # Development builds: dev-mode warnings (WuThemeService), the same test in every major.
           - { name: 'dev mode · Chromium (v3, v2, v1)', browser: chromium, projects: '--project=v3-dev --project=v2-dev --project=v1-dev' }
+          # The prerendered page of playground-v3, hydrated in the browser: what directives draw must survive it.
+          - { name: 'hydration · Chromium (v3)', browser: chromium, projects: '--project=v3-ssr' }
           - { name: 'docs · Chromium', browser: chromium, projects: '--project=docs' }
           - { name: 'docs · WebKit', browser: webkit, projects: '--project=docs-webkit' }
           - { name: 'docs · Firefox', browser: firefox, projects: '--project=docs-firefox' }
